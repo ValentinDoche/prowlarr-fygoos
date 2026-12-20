@@ -1,7 +1,8 @@
 name: Release
 
 # Push a tag v<manifest version> (e.g. v1.2.3-1) to build, test and publish
-# the package. Nothing is released unless every check passes.
+# the package; v<manifest version>-PREVIEW publishes a pre-release (not yet
+# tested on a NAS). Nothing is released unless every check passes.
 on:
   push:
     tags: ["v*"]
@@ -32,7 +33,10 @@ jobs:
       - name: Tag matches the manifest version
         run: |
           version="$(sed -n 's/^version=//p' package/manifest)"
-          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "Tag $GITHUB_REF_NAME, manifest version $version"; exit 1; }
+          case "$GITHUB_REF_NAME" in
+            "v$version"|"v$version-PREVIEW") ;;
+            *) echo "Tag $GITHUB_REF_NAME, manifest version $version"; exit 1 ;;
+          esac
 
       - name: Lint
         run: |
@@ -80,5 +84,10 @@ jobs:
         run: |
           name="$(sed -n 's/^display_name=//p' package/manifest)"
           notes="$(sed -n 's/^changelog=//p' package/manifest)"
-          gh release create "$GITHUB_REF_NAME" dist/*.fpk \
+          (cd dist && sha256sum -- *.fpk > SHA256SUMS)
+          pre=()
+          case "$GITHUB_REF_NAME" in
+            *-PREVIEW) pre=(--prerelease); notes="Preview: not yet tested on a NAS. $notes" ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" dist/*.fpk dist/SHA256SUMS "${pre[@]}" \
             --title "$name ${GITHUB_REF_NAME#v}" --notes "$notes" --verify-tag
