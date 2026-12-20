@@ -1,0 +1,75 @@
+#!/bin/bash
+. "$(dirname "$0")/common"
+
+start_prowlarr() {
+  pid_of prowlarr >/dev/null && return 0
+  port_in_use "$PROWLARR_PORT" && fail "Port $PROWLARR_PORT is already used on the NAS; Prowlarr needs it internally."
+  local data; data="$(data_dir)"
+  # First start: no browser, updates come with the package.
+  [ -f "$data/config.xml" ] || safe_write "$data/config.xml" <<XML || fail "Cannot write $data/config.xml."
+<Config>
+  <LaunchBrowser>False</LaunchBrowser>
+  <UpdateMechanism>External</UpdateMechanism>
+  <AnalyticsEnabled>False</AnalyticsEnabled>
+</Config>
+XML
+  # .NET needs ICU for culture data; without it, run in invariant mode.
+  ls /usr/lib/*/libicuuc.so.* /usr/lib/libicuuc.so.* >/dev/null 2>&1 \
+    || export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+  PROWLARR__SERVER__BINDADDRESS=127.0.0.1 PROWLARR__SERVER__PORT="$PROWLARR_PORT" \
+  PROWLARR__SERVER__URLBASE=/app/prowlarr PROWLARR__APP__LAUNCHBROWSER=false \
+  PROWLARR__UPDATE__MECHANISM=External PROWLARR__UPDATE__AUTOMATICALLY=false \
+    nohup "$(prowlarr_bin)" -nobrowser -data="$data" \
+    >> "${TRIM_PKGVAR}/prowlarr.out" 2>&1 &
+  echo $! > "${TRIM_PKGVAR}/prowlarr.pid"
+  for _ in $(seq 1 60); do
+    port_in_use "$PROWLARR_PORT" && return 0
+    kill -0 "$(cat "${TRIM_PKGVAR}/prowlarr.pid")" 2>/dev/null || break
+    sleep 1
+  done
+  fail "Prowlarr did not start. See $data/logs/prowlarr.txt."
+}
+
+start_gateway() {
+  pid_of gateway >/dev/null && return 0
+  nohup "$(gateway_bin)" -socket "${TRIM_APPDEST}/app.sock" \
+    -prefix /app/prowlarr -target "127.0.0.1:${PROWLARR_PORT}" -settings "${SETTINGS}" \
+    -csp enforce \
+    -theme -unavailable "Prowlarr is starting, try again in a few seconds." \
+    >> "${TRIM_PKGVAR}/gateway.log" 2>&1 &
+  echo $! > "${TRIM_PKGVAR}/gateway.pid"
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [ -S "${TRIM_APPDEST}/app.sock" ] && return 0
+    kill -0 "$(cat "${TRIM_PKGVAR}/gateway.pid")" 2>/dev/null || break
+    sleep 1
+  done
+  fail "The gateway did not start. See ${TRIM_PKGVAR}/gateway.log."
+}
+
+stop_one() {
+  local pid; pid="$(pid_of "$1")" || { rm -f "${TRIM_PKGVAR}/$1.pid"; return 0; }
+  kill -TERM "$pid"
+  for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  kill -KILL "$pid" 2>/dev/null
+  rm -f "${TRIM_PKGVAR}/$1.pid"
+}
+
+case "$1" in
+  start)
+    [ -n "$(arch)" ] || fail "Unsupported architecture: $(uname -m)."
+    mkdir -p "${TRIM_PKGVAR}"
+    drop_symlinks "${TRIM_PKGVAR}/gateway.log" "${TRIM_PKGVAR}/prowlarr.out"
+    start_prowlarr
+    start_gateway
+    ;;
+  stop)
+    stop_one gateway
+    stop_one prowlarr
+    ;;
+  status)
+    pid_of prowlarr >/dev/null && pid_of gateway >/dev/null && exit 0
+    exit 3
+    ;;
+  *) fail "Unknown command: $1" ;;
+esac
+exit 0

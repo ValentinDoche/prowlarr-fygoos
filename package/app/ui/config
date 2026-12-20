@@ -1,0 +1,15 @@
+{
+  ".url": {
+    "prowlarr.main": {
+      "title": "Prowlarr",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/prowlarr",
+      "gatewaySocket": "app.sock",
+      "url": "/app/prowlarr/",
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "stepTitle": "Uninstall Prowlarr",
+    "items": [
+      {
+        "type": "radio",
+        "field": "wizard_delete_data",
+        "label": "Prowlarr data",
+        "helpText": "Your indexers, settings, database and backups.",
+        "initValue": "false",
+        "options": [
+          { "label": "Keep it for a future reinstall", "value": "false" },
+          { "label": "Delete it (cannot be undone)", "value": "true" }
+        ]
+      }
+    ]
+  }
+]

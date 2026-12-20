@@ -1,0 +1,14 @@
+appname=prowlarr
+version=3.1.0-1
+display_name=Prowlarr
+desc=Indexer manager for the *arr apps: Prowlarr manages your torrent trackers and Usenet indexers in one place and syncs them to Sonarr, Radarr, Lidarr and others.
+source=thirdparty
+platform=all
+maintainer=Prowlarr
+maintainer_url=https://prowlarr.com
+distributor=ValentinD
+desktop_uidir=ui
+desktop_applaunchname=prowlarr.main
+checkport=false
+ctl_stop=true
+changelog=First release: Prowlarr 3.1.0.5799, native, in a FygoOS window that follows the NAS theme. One package for ARM64 and x86-64. Content-Security-Policy in the FygoOS window, localhost API port for the other apps, optional external access.
