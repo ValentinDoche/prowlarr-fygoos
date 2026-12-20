@@ -1,7 +1,7 @@
 appname=prowlarr
 version=3.1.0-1
 display_name=Prowlarr
-desc=<p>Indexer manager for the *arr apps: manages your trackers and Usenet indexers in one place and syncs them to Sonarr, Radarr and others.</p><p><a href="https://github.com/ValentinDoche/prowlarr-fygoos">Package repository</a></p>
+desc=<p>Indexer manager for the *arr apps: manages your trackers and Usenet indexers in one place and syncs them to Sonarr, Radarr and others.</p><p><br><a href="https://github.com/ValentinDoche/prowlarr-fygoos">Package repository</a></p>
 source=thirdparty
 platform=all
 maintainer=Prowlarr
