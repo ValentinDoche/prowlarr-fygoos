@@ -14,7 +14,7 @@ start_prowlarr() {
 </Config>
 XML
   # .NET needs ICU for culture data; without it, run in invariant mode.
-  ls /usr/lib/*/libicuuc.so.* /usr/lib/libicuuc.so.* >/dev/null 2>&1 \
+  compgen -G '/usr/lib/*/libicuuc.so.*' >/dev/null || compgen -G '/usr/lib/libicuuc.so.*' >/dev/null \
     || export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
   PROWLARR__SERVER__BINDADDRESS=127.0.0.1 PROWLARR__SERVER__PORT="$PROWLARR_PORT" \
   PROWLARR__SERVER__URLBASE=/app/prowlarr PROWLARR__APP__LAUNCHBROWSER=false \
