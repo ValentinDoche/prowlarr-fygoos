@@ -6,7 +6,7 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
-- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` and publishes `dist/prowlarr.fpk` only if everything passes (see `../CLAUDE.md`).
+- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` and publishes `dist/prowlarr.fpk` only if everything passes (see `../CLAUDE.md`). Before the user's test on nas01, tag `v<version>-PREVIEW`: CI builds with `PREVIEW=1` (System → Status shows `3.2.1.5871 (3.2.1-1-PREVIEW)`) and publishes `prowlarr-<version>-PREVIEW.fpk` as a pre-release.
 - Never change the gateway-fygoos sources from here; report what the gateway lacks.
 - `.gitignore`: `dist/`, `.cache/`, `.build/` (staging), `*.fpk`.
 

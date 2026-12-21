@@ -54,7 +54,9 @@ jobs:
           sudo install -m 0755 fnpack /usr/local/bin/fnpack
 
       - name: Build
-        run: FNPACK=/usr/local/bin/fnpack bash build.sh
+        run: |
+          case "$GITHUB_REF_NAME" in *-PREVIEW) export PREVIEW=1 ;; esac
+          FNPACK=/usr/local/bin/fnpack bash build.sh
 
       - name: Integration test
         run: bash tests/integration.sh "$TEST_FPK"
@@ -84,10 +86,12 @@ jobs:
         run: |
           name="$(sed -n 's/^display_name=//p' package/manifest)"
           notes="$(sed -n 's/^changelog=//p' package/manifest)"
-          (cd dist && sha256sum -- *.fpk > SHA256SUMS)
           pre=()
           case "$GITHUB_REF_NAME" in
-            *-PREVIEW) pre=(--prerelease); notes="Preview: not yet tested on a NAS. $notes" ;;
+            *-PREVIEW)
+              pre=(--prerelease); notes="Preview: not yet tested on a NAS. $notes"
+              mv dist/prowlarr.fpk "dist/prowlarr-${GITHUB_REF_NAME#v}.fpk" ;;
           esac
+          (cd dist && sha256sum -- *.fpk > SHA256SUMS)
           gh release create "$GITHUB_REF_NAME" dist/*.fpk dist/SHA256SUMS "${pre[@]}" \
             --title "$name ${GITHUB_REF_NAME#v}" --notes "$notes" --verify-tag

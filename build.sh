@@ -18,6 +18,8 @@ PKG_VERSION="$(sed -n 's/^version=//p' package/manifest)"
 [ "${PKG_VERSION%-*}" = "${PROWLARR_VERSION%.*}" ] \
   || { echo "manifest version $PKG_VERSION does not match Prowlarr $PROWLARR_VERSION" >&2; exit 1; }
 VERSION="$PROWLARR_VERSION"
+# PREVIEW=1 (set by CI for a v<version>-PREVIEW tag) marks the version shown in the app.
+SHOWN_VERSION="$PKG_VERSION${PREVIEW:+-PREVIEW}"
 CACHE=".cache/$VERSION"
 mkdir -p "$CACHE" dist
 
@@ -54,7 +56,7 @@ PY
   mv "$dir/Prowlarr" "$dir/bin"
   # Prowlarr shows this instead of its own updater.
   cat > "$dir/package_info" <<INFO
-PackageVersion=$VERSION ($PKG_VERSION)
+PackageVersion=$VERSION ($SHOWN_VERSION)
 PackageAuthor=[ValentinD](https://github.com/ValentinDoche/prowlarr-fygoos)
 UpdateMethod=External
 UpdateMethodMessage=Updates come with new versions of the FygoOS package in the App Center.
@@ -71,4 +73,4 @@ done
 mv "$stage"/*.fpk dist/prowlarr.fpk
 python -I tools/fixperms.py dist/prowlarr.fpk
 rm -rf "$stage"
-echo "Built dist/prowlarr.fpk (Prowlarr $VERSION)"
+echo "Built dist/prowlarr.fpk (Prowlarr $VERSION, package $SHOWN_VERSION)"
