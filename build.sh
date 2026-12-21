@@ -13,7 +13,7 @@ FNPACK="$(command -v "$FNPACK" || realpath "$FNPACK")"
 
 # Prowlarr's own version has four parts; fnpack allows three (x.y.z-r), so the
 # manifest carries the first three and this file the full one.
-PROWLARR_VERSION=3.1.0.5799
+PROWLARR_VERSION=3.2.1.5871
 PKG_VERSION="$(sed -n 's/^version=//p' package/manifest)"
 [ "${PKG_VERSION%-*}" = "${PROWLARR_VERSION%.*}" ] \
   || { echo "manifest version $PKG_VERSION does not match Prowlarr $PROWLARR_VERSION" >&2; exit 1; }
