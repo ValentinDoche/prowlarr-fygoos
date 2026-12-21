@@ -39,7 +39,7 @@ for pair in arm64:arm64 x64:amd64; do
   fi
   digest="$(python -I - "$CACHE/release.json" "$file" <<'PY'
 import json, sys
-for a in json.load(open(sys.argv[1]))["assets"]:
+for a in json.load(open(sys.argv[1], encoding="utf-8"))["assets"]:
     if a["name"] == sys.argv[2]:
         print(a["digest"].split(":", 1)[1])
 PY
