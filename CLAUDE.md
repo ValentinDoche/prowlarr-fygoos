@@ -6,13 +6,15 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
-- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` and publishes `dist/prowlarr.fpk` only if everything passes (see `../CLAUDE.md`). Before the user's test on nas01, tag `v<version>-PREVIEW`: CI builds with `PREVIEW=1` (System → Status shows `3.2.1.5871 (3.2.1-1-PREVIEW)`) and publishes `prowlarr-<version>-PREVIEW.fpk` as a pre-release.
+- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of openspeedtest-fygoos) and publishes `dist/prowlarr.fpk` only if everything passes (see `../CLAUDE.md`). No previews: a version goes straight to a release.
+- Release notes: a `## <version>` section on top of `CHANGELOG.md`, published as is; a missing or malformed one stops the release. First line: the upstream version with a link to its release notes. Then `### Features`, `### Fixes`, `### Core` (upstream app update, gateway-fygoos) and `### CI/CD` (only when the build, test or release process changes, not the tests a version went through), in this order, only those with entries. One change per line, short and professional, ending with a link to the commit that makes it: `- Change. ([abc1234](https://github.com/<owner>/<repo>/commit/abc1234))`. List what changed since the last release, never a loose paragraph. `changelog` in the manifest (shown in the App Center): the same Features, Fixes and Core in one line.
+- gateway-fygoos is pinned in `src/go.mod`, like a `package.json`. `check-upstream.yml` (every 8 h) bumps it on `main` when gateway-fygoos has a new minor or patch tag: it ships with the next version of the app, no release for the gateway alone. Exception: a security version (a line `Security: ...` in the tag message) bumps the package revision, tags and releases by itself, tests included. A major version opens an issue. A failed release opens an issue.
 - Never change the gateway-fygoos sources from here; report what the gateway lacks.
 - `.gitignore`: `dist/`, `.cache/`, `.build/` (staging), `*.fpk`.
 
 ## Manifest
 
-- `appname=prowlarr`, `version=<Prowlarr x.y.z>-<r>` (currently `3.2.1-1`). Prowlarr's version has four parts: the full one is `PROWLARR_VERSION` in `build.sh`, which checks they match.
+- `appname=prowlarr`, `version=<Prowlarr x.y.z>-<r>` (currently `3.2.1-2`). Prowlarr's version has four parts: the full one is `PROWLARR_VERSION` in `build.sh`, which checks they match.
 - `maintainer=Prowlarr`, `maintainer_url=https://prowlarr.com`, `distributor=ValentinD`.
 - `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, ARM64 + x86-64 runtimes).
 - `desc`: one sentence. No reverse proxy note (no special settings needed). No category.
@@ -26,7 +28,7 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 ## Access: socket, port, External access, Window / New tab
 
 - Prowlarr listens on `127.0.0.1:49696` with URL base `/app/prowlarr`. The gateway (gateway-fygoos command, pinned in `src/go.mod`, v1.1.3) listens on `${TRIM_APPDEST}/app.sock` and on the chosen port (default 9696): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
-- Gateway flags: `-theme`, `-csp enforce`, `-unavailable "Prowlarr is starting, try again in a few seconds."`.
+- Gateway flags: `-theme`, `-host-from-origin` (FygoOS drops its port from `Host`, and the login redirect would lose it), `-csp enforce`, `-unavailable "Prowlarr is starting, try again in a few seconds."`.
 - `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, `open_mode=window|tab`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, not 49696, free unless already held by our gateway.
 - `write_entry` rewrites `${TRIM_APPDEST}/ui/config`: gateway iframe (`gatewayPrefix=/app/prowlarr`, `gatewaySocket=app.sock`) or, with External access + `open_mode=tab`, `"type":"url","protocol":"http","port":"<port>","url":"/app/prowlarr/"`. `upgrade_callback` calls it again.
 - `safe_write` for every file the scripts write (temp file + `mv -f`, refuses symlinks).
@@ -34,6 +36,8 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 
 ## Forms
 
+- No empty form (`[]`): FygoOS 1.2.1010 refuses the package. Leave the file out.
+- A switch that is off has no `initValue`: FygoOS shows the string `"false"` as on, and refuses a JSON boolean.
 - `wizard/install`: short `tips`, switch `wizard_port_access`, text `wizard_port`.
 - `wizard/config`: `wizard_port` ("Other apps on the NAS can use Prowlarr's API at http://127.0.0.1:<port>."), switch `wizard_port_access` ("Lets other devices reach Prowlarr on this port."), radio `wizard_open_mode` "Desktop icon opens".
 - `wizard/uninstall`: keep / delete data.
@@ -60,11 +64,11 @@ Output `dist/prowlarr.fpk` (~200 MB). `tools/fixperms.py` sets root owner, 0755 
 - Manual checks: `/app/prowlarr/api/v1/system/status` (API key from `config.xml`) shows `urlBase: /app/prowlarr`, `packageUpdateMechanism: external`; `ss -ltn` shows Prowlarr on `127.0.0.1:49696` only.
 - CSP: test pages in headless Chrome from Windows on the WSL port, first with `-csp report`, and look for `csp` lines in `gateway.log`.
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up processes you start.
-- Final test on nas01 by the user before a release.
+- CI tests on FygoOS in an x86-64 VM: install on 1.2.1010 (`os_min_version`), then on the latest FygoOS a new install, the upgrade from the previous release, the window, the port, External access. Screens: artifact `fygoos-screens`.
 
 ## README
 
-Written for the person who installs the app: plain words, one idea per point, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only. Screenshots in `docs/screenshots/` are provided by the user (rename the file when a screenshot changes). Sections: Features, Install, Who can open Prowlarr, Updates, For developers (Build, How it works), Credits.
+Written for the person who installs the app: plain words, one idea per point, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only. Every image in `docs/screenshots/` is taken on FygoOS and renewed by each release (`hero` is the app window on `background.png`, the bare FygoOS desktop); a missing one blocks the release. Sections: Features, Install, Who can open Prowlarr, Updates, For developers (Build, How it works), Credits.
 
 ## Project specifics
 
@@ -74,4 +78,4 @@ Written for the person who installs the app: plain words, one idea per point, wh
 - **First `config.xml`** (seeded with `safe_write` if missing): `LaunchBrowser=False`, `UpdateMechanism=External`, `AnalyticsEnabled=False`. .NET runs in invariant globalization mode when ICU is missing.
 - **CSP**: `-csp enforce` without `-csp-extra`; no violation on the main pages in report mode (Prowlarr uses no blob worker, unlike Sonarr).
 - **API v1** (not v3 like Sonarr). Prowlarr v3 asks for an authentication method on first launch; its `AllowedHosts` setting, if filled, must include every host used (FygoOS host for the window, `127.0.0.1` for the other apps).
-- **Update procedure**: set `PROWLARR_VERSION` in `build.sh` and `version=<first three parts>-1`, build (downloads and verifies), test in WSL, user test on nas01, release.
+- **Update procedure**: set `PROWLARR_VERSION` in `build.sh` and `version=<first three parts>-1`, build (downloads and verifies), test in WSL, push the tag.

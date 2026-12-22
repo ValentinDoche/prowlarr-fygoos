@@ -6,7 +6,9 @@
 
 [Prowlarr](https://prowlarr.com) manages your indexers (trackers and Usenet) in one place and shares them with Sonarr, Radarr and similar apps. This package installs it on FygoOS (fnOS), without Docker.
 
-[![Release](https://img.shields.io/github/v/release/ValentinDoche/prowlarr-fygoos?include_prereleases&label=release)](../../releases/latest)
+[![Release](https://img.shields.io/github/v/release/ValentinDoche/prowlarr-fygoos?label=release)](../../releases/latest)
+
+<img src="docs/screenshots/hero.png" width="860" alt="Prowlarr running in a FygoOS window">
 
 </div>
 
@@ -21,9 +23,22 @@
 
 ## Install
 
+You need **FygoOS 1.2.1010 or later** (System Settings → Device Information shows your version).
+
 1. Download `prowlarr.fpk` from the [latest release](../../releases/latest).
 2. In FygoOS, open **App Center → Manual install** and pick the file. FygoOS shows a warning because the package is not signed.
 3. Open **Prowlarr** from the desktop and set up a login.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/install.png" alt="Install form"></td>
+    <td width="50%"><img src="docs/screenshots/app-center.png" alt="Prowlarr in the App Center"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Install form</sub></td>
+    <td align="center"><sub>Prowlarr in the App Center</sub></td>
+  </tr>
+</table>
 
 ## Who can open Prowlarr
 
@@ -36,6 +51,17 @@ To open it from other devices, turn on **External access** in **App Settings →
 | FygoOS desktop | Yes | Yes |
 | Other apps on the NAS, at `http://127.0.0.1:9696` | Yes | Yes |
 | Other devices on your network | No | Yes |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/settings.png" alt="External access and port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-general.png" alt="Address in FygoOS, no port"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>External access and port</sub></td>
+    <td align="center"><sub>Address in FygoOS, no port</sub></td>
+  </tr>
+</table>
 
 ### Other settings
 

@@ -12,4 +12,4 @@ desktop_uidir=ui
 desktop_applaunchname=prowlarr.main
 checkport=false
 ctl_stop=true
-changelog=Installs on FygoOS 1.2.1010 too. The External access switch of the install form no longer looks on when it is off. Prowlarr 3.2.1.5871 (release notes: https://github.com/Prowlarr/Prowlarr/releases/tag/v3.2.1.5871).
+changelog=Prowlarr 3.2.1.5871. Fixes: Installation on FygoOS 1.2.1010, which refused the package. External access is shown as off in the install form when it is off. The login page opens in the FygoOS window when FygoOS is reached through another port.
