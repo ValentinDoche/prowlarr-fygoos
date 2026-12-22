@@ -3,7 +3,7 @@
 
 start_prowlarr() {
   pid_of prowlarr >/dev/null && return 0
-  port_in_use "$PROWLARR_PORT" && fail "Port $PROWLARR_PORT is already used on the NAS; Prowlarr needs it internally."
+  port_in_use "$PROWLARR_PORT" && fail "Port $PROWLARR_PORT is used by another app, and Prowlarr needs it. Stop that app, then start Prowlarr again."
   local data; data="$(data_dir)"
   # First start: no browser, updates come with the package.
   [ -f "$data/config.xml" ] || safe_write "$data/config.xml" <<XML || fail "Cannot write $data/config.xml."
@@ -30,7 +30,7 @@ XML
   # Slow start (database upgrade, busy disk): let the gateway start, it shows
   # the -unavailable message until Prowlarr answers.
   pid_of prowlarr >/dev/null && return 0
-  fail "Prowlarr did not start. See $data/logs/prowlarr.txt."
+  fail "Prowlarr did not start. Look at $data/logs/prowlarr.txt and ${TRIM_PKGVAR}/prowlarr.out for the reason."
 }
 
 start_gateway() {
@@ -38,7 +38,7 @@ start_gateway() {
   nohup "$(gateway_bin)" -socket "${TRIM_APPDEST}/app.sock" \
     -prefix /app/prowlarr -target "127.0.0.1:${PROWLARR_PORT}" -settings "${SETTINGS}" \
     -csp enforce \
-    -theme -host-from-origin -unavailable "Prowlarr is starting, try again in a few seconds." \
+    -theme -host-from-origin -unavailable "Prowlarr is starting or not responding. Wait a minute, then try again. If it still fails, restart it in the App Center." \
     >> "${TRIM_PKGVAR}/gateway.log" 2>&1 &
   echo $! > "${TRIM_PKGVAR}/gateway.pid"
   for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -46,7 +46,7 @@ start_gateway() {
     kill -0 "$(cat "${TRIM_PKGVAR}/gateway.pid")" 2>/dev/null || break
     sleep 1
   done
-  fail "The gateway did not start. See ${TRIM_PKGVAR}/gateway.log."
+  fail "The gateway did not start. Look at ${TRIM_PKGVAR}/gateway.log for the reason."
 }
 
 stop_one() {
