@@ -64,7 +64,7 @@ Output `dist/prowlarr.fpk` (~200 MB). `tools/fixperms.py` sets root owner, 0755 
 
 ## README
 
-Icon, title, one sentence, release badge only, screenshots provided by the user (rename the file when a screenshot changes). Sections: Features, Install, Port and external access, Updates, Build, How it works, Credits.
+Written for the person who installs the app: plain words, one idea per point, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only. Screenshots in `docs/screenshots/` are provided by the user (rename the file when a screenshot changes). Sections: Features, Install, Who can open Prowlarr, Updates, For developers (Build, How it works), Credits.
 
 ## Project specifics
 

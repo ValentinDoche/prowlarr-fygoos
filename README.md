@@ -4,7 +4,7 @@
 
 # Prowlarr for FygoOS
 
-[Prowlarr](https://prowlarr.com), the indexer manager for the *arr apps, packaged natively for the FygoOS (fnOS) App Center.
+[Prowlarr](https://prowlarr.com) manages your indexers (trackers and Usenet) in one place and shares them with Sonarr, Radarr and similar apps. This package installs it on FygoOS (fnOS), without Docker.
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/prowlarr-fygoos?include_prereleases&label=release)](../../releases/latest)
 
@@ -12,64 +12,88 @@
 
 ## Features
 
-- **Opens in a FygoOS window** through the system gateway: no port to open, FygoOS login required, then Prowlarr's own login.
-- **API for other apps on the NAS** at `http://127.0.0.1:<port>/app/prowlarr`, always on: Sonarr, Radarr and the other *arr apps sync with Prowlarr there.
-- **Optional external access** on the same port, for other devices, remote access or a reverse proxy, and the choice to open the desktop icon in a FygoOS window or a new browser tab. Changes apply within 5 seconds.
-- **No Docker**: the official Prowlarr release plus the shared FygoOS gateway. One package for ARM64 and x86-64.
-- **Follows the FygoOS theme** when Prowlarr's theme is on **Auto** (the default).
-- **Data in a `Prowlarr` shared folder**, visible in Files.
-- **Updates through the package**: Prowlarr's built-in updater is replaced by the App Center. New Prowlarr releases are detected automatically and shipped as new packages.
-- **Admin-only** desktop entry.
+- Opens in a window on the FygoOS desktop, for administrators.
+- Closed to your network by default.
+- Can be opened to other devices if you want.
+- Follows the light or dark theme of FygoOS, when Prowlarr's theme is on **Auto** (the default).
+- Works on ARM64 and x86-64 NAS, with the same package.
+- Keeps its data in a `Prowlarr` shared folder, visible in Files.
 
 ## Install
 
-1. Download `prowlarr.fpk` from the [latest release](../../releases/latest), or [build it](#build).
-2. In FygoOS, open **App Center → Manual install** and pick the file. The package is unsigned, so FygoOS shows a warning.
+1. Download `prowlarr.fpk` from the [latest release](../../releases/latest).
+2. In FygoOS, open **App Center → Manual install** and pick the file. FygoOS shows a warning because the package is not signed.
 3. Open **Prowlarr** from the desktop and set up a login.
 
-## Port and external access
+## Who can open Prowlarr
 
-The desktop window uses the FygoOS gateway at `/app/prowlarr/`, so it needs no port. Prowlarr also has a port (default 9696), set in **App Settings → Settings → Edit**:
+After the install, only FygoOS administrators can open Prowlarr, from the desktop. Nothing is open on your network.
 
-- **External access off**: the port only answers on the NAS itself. Other apps on the NAS use Prowlarr at `http://127.0.0.1:<port>/app/prowlarr`. In Prowlarr's **Settings → Apps**, use `http://127.0.0.1:<port>/app/prowlarr` as Prowlarr server and, for Sonarr for FygoOS, `http://127.0.0.1:<Sonarr port>/app/sonarr`.
-- **External access on**: other devices, remote access or a reverse proxy can reach Prowlarr on the port. You can then choose whether the desktop icon opens a FygoOS window or a new browser tab.
+To open it from other devices, turn on **External access** in **App Settings → Settings → Edit**. Then go to `http://<NAS IP>:9696`, for example `http://192.168.1.20:9696`, and sign in to Prowlarr.
 
-Prowlarr's URL base is `/app/prowlarr`; requests without it get it added, so `http://<NAS IP>:<port>/` works too.
+| | External access off | External access on |
+|---|---|---|
+| FygoOS desktop | Yes | Yes |
+| Other apps on the NAS, at `http://127.0.0.1:9696` | Yes | Yes |
+| Other devices on your network | No | Yes |
+
+### Other settings
+
+You find these in **App Settings → Settings → Edit** too:
+
+- **Port**: 9696 by default. Change it if another app already uses it.
+- **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
+
+### Connecting Sonarr and Radarr
+
+In Prowlarr, open **Settings → Apps** and add each app with these addresses:
+
+| Field | Address |
+|---|---|
+| Prowlarr Server | `http://127.0.0.1:9696` |
+| Sonarr Server | `http://127.0.0.1:8989` |
+| Radarr Server | `http://127.0.0.1:7878` |
+
+These are the default ports. Use yours if you changed them.
 
 ### Security
 
-- The FygoOS window runs on the FygoOS origin: a flaw in Prowlarr's web UI could act with your FygoOS session. Prowlarr shows third-party content (indexer results), so a separate origin is safer: turn on External access and open Prowlarr in a new browser tab, or use a reverse proxy on its own subdomain with HTTPS. The gateway also enforces a Content-Security-Policy that blocks injected scripts, which reduces but does not remove the risk.
-- The new browser tab is plain HTTP. Beyond your LAN, put HTTPS in front with a reverse proxy.
-- Prowlarr's `config.xml` (with its API key), database and indexer credentials are in the `Prowlarr` shared folder: anyone who can open that folder in Files can read them.
+- Port 9696 uses HTTP, without encryption. To use Prowlarr from the internet, put a reverse proxy with HTTPS in front of it.
+- The FygoOS window shares its address with FygoOS, so a security flaw in Prowlarr could reach your FygoOS session. Prowlarr also shows content from other sites (indexer results). The package blocks injected scripts to reduce this risk. Opening Prowlarr in a new browser tab avoids it.
+- The `Prowlarr` shared folder contains Prowlarr's API key and your indexer accounts. Only share it with people you trust.
 
 ## Updates
 
-Prowlarr normally updates itself. Here the package sets the update mechanism to external, so Prowlarr shows that updates come from the App Center. A GitHub workflow checks for new Prowlarr releases every 8 hours and opens an issue when one is out.
+Install the new `.fpk` over the old one: your data stays. Prowlarr's own updater is turned off. This repository checks for new Prowlarr versions every 8 hours.
 
-## Build
+## For developers
 
-Requirements: Go, Python 3, curl and [fnpack](https://developer.fnnas.com/docs/cli/fnpack/).
+### Build
+
+You need Go, Python 3, curl and [fnpack](https://developer.fnnas.com/docs/cli/fnpack/).
 
 ```bash
 FNPACK=/path/to/fnpack ./build.sh
 ```
 
-The script downloads the Prowlarr releases set in `build.sh` (`PROWLARR_VERSION`; the manifest holds its first three parts, as fnpack requires), checks each archive against the SHA-256 published by GitHub, compiles the gateway and packs `dist/prowlarr.fpk` (unsigned, for local install).
+The result is `dist/prowlarr.fpk`. The script downloads the official Prowlarr version set in `build.sh` (`PROWLARR_VERSION`), checks it and adds the gateway.
 
-## How it works
+### How it works
 
-Prowlarr can't listen on a Unix socket, which the FygoOS gateway needs. So Prowlarr listens on `127.0.0.1:49696` with URL base `/app/prowlarr`, and the shared gateway ([gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos)) forwards to it from the gateway socket and from the chosen port. Prowlarr itself is never exposed directly. The package holds both runtimes (`prowlarr-arm64/`, `prowlarr-amd64/`) and starts the one for the NAS.
+Two programs run on the NAS:
+
+1. **Prowlarr**, on port 49696. This port only answers on the NAS itself, even with External access on.
+2. **The gateway** ([gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos)), which receives the visits from the FygoOS window and from the Prowlarr port, and passes them to Prowlarr.
+
+FygoOS serves the app under `/app/prowlarr`, which is set as Prowlarr's URL base. On port 9696, the gateway adds `/app/prowlarr` by itself.
 
 | Path | Content |
 |---|---|
-| `src/go.mod` | Pins the [gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos) version that `build.sh` compiles. |
-| `package/manifest` | App metadata. |
-| `package/cmd/` | Lifecycle scripts. `main` starts, stops and checks Prowlarr and the gateway; the callbacks save the settings; uninstall can delete Prowlarr's data. |
-| `package/wizard/` | Install, settings and uninstall forms. |
-| `package/app/ui/config` | Desktop entry using the FygoOS gateway (`/app/prowlarr`). |
-| `tests/integration.sh` | Installs and runs the built package, then checks the socket, port, External access and desktop entry. |
-| `tools/fixperms.py` | Sets file owners and modes in the `.fpk` (needed when building on Windows). |
+| `package/` | What FygoOS installs: app details, start and stop scripts, settings forms, icons. |
+| `src/go.mod` | The gateway version. |
+| `tests/integration.sh` | Installs and runs the package, then checks it. |
+| `tools/` | Scripts used by `build.sh`. |
 
 ## Credits
 
-[Prowlarr](https://github.com/Prowlarr/Prowlarr) by the Prowlarr team, GPL-3.0. This package ships the unmodified official release; its source is at https://github.com/Prowlarr/Prowlarr. The icon is Prowlarr's. This repository adds the FygoOS packaging.
+[Prowlarr](https://github.com/Prowlarr/Prowlarr) is made by the Prowlarr team (GPL-3.0 license), and so is the icon. This package contains the unmodified official release; its source code is at https://github.com/Prowlarr/Prowlarr. This repository only adds what FygoOS needs.
