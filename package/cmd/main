@@ -27,6 +27,9 @@ XML
     kill -0 "$(cat "${TRIM_PKGVAR}/prowlarr.pid")" 2>/dev/null || break
     sleep 1
   done
+  # Slow start (database upgrade, busy disk): let the gateway start, it shows
+  # the -unavailable message until Prowlarr answers.
+  pid_of prowlarr >/dev/null && return 0
   fail "Prowlarr did not start. See $data/logs/prowlarr.txt."
 }
 
