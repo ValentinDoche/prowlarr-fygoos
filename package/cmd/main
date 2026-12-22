@@ -35,7 +35,7 @@ start_gateway() {
   nohup "$(gateway_bin)" -socket "${TRIM_APPDEST}/app.sock" \
     -prefix /app/prowlarr -target "127.0.0.1:${PROWLARR_PORT}" -settings "${SETTINGS}" \
     -csp enforce \
-    -theme -unavailable "Prowlarr is starting, try again in a few seconds." \
+    -theme -host-from-origin -unavailable "Prowlarr is starting, try again in a few seconds." \
     >> "${TRIM_PKGVAR}/gateway.log" 2>&1 &
   echo $! > "${TRIM_PKGVAR}/gateway.pid"
   for _ in 1 2 3 4 5 6 7 8 9 10; do
