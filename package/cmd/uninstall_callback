@@ -1,11 +1,39 @@
 #!/bin/bash
 # Delete Prowlarr's data (settings, database, backups) only if the user asked to.
 . "$(dirname "$0")/common"
+
+# Empty a folder. The path may be a symlink, which find does not follow: resolve
+# it first, then check where it really is. Never fails: what FygoOS does with an
+# uninstall that reports an error is unknown.
+cleared=""
+clear_dir() {
+  local real
+  # Never resolve a relative or empty path: it would depend on the current folder.
+  case "$1" in
+    /*) ;;
+    *) echo "Unexpected data folder, nothing deleted: ${1:-(empty path)}" >&2; return 0 ;;
+  esac
+  real="$(readlink -f -- "$1" 2>/dev/null)"
+  if [ -z "$real" ] || [ ! -d "$real" ]; then
+    echo "Data folder not found, nothing deleted: $1" >&2
+    return 0
+  fi
+  [ "$real" != "$cleared" ] || return 0
+  # A folder inside a volume or inside an app's folder, never their root.
+  case "$real" in
+    /vol*/?*|/var/apps/?*/?*) ;;
+    *) echo "Unexpected data folder, nothing deleted: $real" >&2; return 0 ;;
+  esac
+  find "$real" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + \
+    || echo "Some data could not be deleted: $real" >&2
+  cleared="$real"
+}
+
 if [ "${wizard_delete_data:-false}" = "true" ]; then
-  for d in "${TRIM_PKGVAR}" "$(data_dir)"; do
-    case "$d" in
-      /vol*|/var/apps/*) find "$d" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + ;;
-    esac
-  done
+  data="$(data_dir)"
+  # data_dir falls back to TRIM_PKGVAR when the shared folder is missing.
+  [ "$data" != "${TRIM_PKGVAR}" ] || echo "Prowlarr shared folder not found. Only the app's own folder is cleared." >&2
+  clear_dir "${TRIM_PKGVAR}"
+  [ "$data" = "${TRIM_PKGVAR}" ] || clear_dir "$data"
 fi
 exit 0

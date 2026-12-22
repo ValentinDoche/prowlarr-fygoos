@@ -47,6 +47,7 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 
 - Shared folder `Prowlarr` (`config/resource` `data-share`, rw for `prowlarr`): `config.xml`, `prowlarr.db`, logs, backups, `Definitions`. `data_dir` splits `TRIM_DATA_SHARE_PATHS` with `IFS=: read -ra`, falls back to `TRIM_PKGVAR`.
 - `TRIM_PKGVAR`: `settings`, PID files, `gateway.log`, `prowlarr.out`.
+- `uninstall_callback` deletes the data only if asked: it refuses relative paths, resolves symlinks before checking where the folder really is (`/vol*/...` or `/var/apps/<app>/...`), writes its messages to stderr and always returns 0.
 - No access to user folders (no `disable_authorization_path`).
 
 ## Build
