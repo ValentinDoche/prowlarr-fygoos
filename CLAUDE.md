@@ -1,12 +1,12 @@
 # prowlarr-fygoos
 
-Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/ValentinDoche/prowlarr-fygoos, branch `main`. Follows the common package base (`../CLAUDE.md`), restated here with this project's values.
+Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/ValentinDoche/prowlarr-fygoos, branch `main`.
 
 ## Conventions
 
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
-- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of openspeedtest-fygoos) and publishes `dist/prowlarr.fpk` only if everything passes (see `../CLAUDE.md`). No previews: a version goes straight to a release.
+- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of openspeedtest-fygoos) and publishes `dist/prowlarr.fpk` only if everything passes. No previews: a version goes straight to a release.
 - Release notes: a `## <version>` section on top of `CHANGELOG.md`, published as is; a missing or malformed one stops the release. First line: the upstream version with a link to its release notes. Then `### Features`, `### Fixes`, `### Core` (upstream app update, gateway-fygoos) and `### CI/CD` (only when the build, test or release process changes, not the tests a version went through), in this order, only those with entries. One change per line, short and professional, ending with a link to the commit that makes it: `- Change. ([abc1234](https://github.com/<owner>/<repo>/commit/abc1234))`. List what changed since the last release, never a loose paragraph. `changelog` in the manifest (shown in the App Center): the same Features, Fixes and Core in one line.
 - gateway-fygoos is pinned in `src/go.mod`, like a `package.json`. `check-upstream.yml` (every 8 h) bumps it on `main` when gateway-fygoos has a new minor or patch tag: it ships with the next version of the app, no release for the gateway alone. Exception: a security version (a line `Security: ...` in the tag message) bumps the package revision, tags and releases by itself, tests included. A major version opens an issue. A failed release opens an issue.
 - Never change the gateway-fygoos sources from here; report what the gateway lacks.
@@ -53,14 +53,16 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 ## Build
 
 ```bash
-FNPACK=/d/Projects/NAS/fpk/tools/fnpack.exe bash build.sh
+FNPACK=/path/to/fnpack bash build.sh
 ```
+
+fnpack: version 1.3.4, as in `release.yml` (`FNPACK_URL`, `FNPACK_SHA256`): `https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-amd64`, SHA-256 `f1c8579c161b4dea79cbe193343a32a52b238a77312c73ade7672880408a0269`. That hash is for the Linux x86-64 file only; the [fnpack page](https://developer.fnnas.com/docs/cli/fnpack/) lists the other systems, without hashes.
 
 Output `dist/prowlarr.fpk` (~200 MB). `tools/fixperms.py` sets root owner, 0755 for `cmd/*` and `bin/`, 0644 otherwise, strips CRLF from `cmd/*`.
 
 ## Tests
 
-- `tests/integration.sh [fpk]` (default `dist/prowlarr.fpk`; `APP=prowlarr PREFIX=/app/prowlarr PORT=19696 SHARE=Prowlarr OK="200|302"`). Run it in WSL before tagging: `MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/prowlarr-fygoos -- bash tests/integration.sh`. CI runs it too.
+- `tests/integration.sh [fpk]` (default `dist/prowlarr.fpk`; `APP=prowlarr PREFIX=/app/prowlarr PORT=19696 SHARE=Prowlarr OK="200|302"`). Run it in WSL before tagging, from the repo root: `wsl -d Debian -- bash tests/integration.sh`. The script must have LF line endings in the working copy (it fails when Git checked it out with `core.autocrlf=true`). CI runs it too.
 - It also covers `upgrade_callback` (tab and window), the refused ports (49696, one held by another process), Prowlarr's restart through its API (same PID: `prowlarr.pid` stays right) and `uninstall_callback` with both choices: no message when the data is kept, a refusal for each folder when it is to be deleted. Real deletion is not covered: the script only deletes under `/vol*` and `/var/apps/*`, the test runs in `/tmp`.
 - CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
 - Manual checks: `/app/prowlarr/api/v1/system/status` (API key from `config.xml`) shows `urlBase: /app/prowlarr`, `packageUpdateMechanism: external`; `ss -ltn` shows Prowlarr on `127.0.0.1:49696` only.
