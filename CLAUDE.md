@@ -56,6 +56,7 @@ Output `dist/prowlarr.fpk` (~200 MB). `tools/fixperms.py` sets root owner, 0755 
 ## Tests
 
 - `tests/integration.sh [fpk]` (default `dist/prowlarr.fpk`; `APP=prowlarr PREFIX=/app/prowlarr PORT=19696 SHARE=Prowlarr OK="200|302"`). Run it in WSL before tagging: `MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/prowlarr-fygoos -- bash tests/integration.sh`. CI runs it too.
+- CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
 - Manual checks: `/app/prowlarr/api/v1/system/status` (API key from `config.xml`) shows `urlBase: /app/prowlarr`, `packageUpdateMechanism: external`; `ss -ltn` shows Prowlarr on `127.0.0.1:49696` only.
 - CSP: test pages in headless Chrome from Windows on the WSL port, first with `-csp report`, and look for `csp` lines in `gateway.log`.
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up processes you start.
