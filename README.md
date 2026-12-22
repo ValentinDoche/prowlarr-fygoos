@@ -7,6 +7,7 @@
 [Prowlarr](https://prowlarr.com) manages your indexers (trackers and Usenet) in one place and shares them with Sonarr, Radarr and similar apps. This package installs it on FygoOS (fnOS), without Docker.
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/prowlarr-fygoos?label=release)](../../releases/latest)
+[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
 
 <img src="docs/screenshots/hero-3.2.1-2.png" width="860" alt="Prowlarr running in a FygoOS window">
 
