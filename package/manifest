@@ -1,9 +1,10 @@
 appname=prowlarr
-version=3.2.1-1
+version=3.2.1-2
 display_name=Prowlarr
 desc=<p>Indexer manager for the *arr apps: manages your trackers and Usenet indexers in one place and syncs them to Sonarr, Radarr and others.</p><p><br><a href="https://github.com/ValentinDoche/prowlarr-fygoos">Package repository</a></p>
 source=thirdparty
 platform=all
+os_min_version=1.2.1010
 maintainer=Prowlarr
 maintainer_url=https://prowlarr.com
 distributor=ValentinD
@@ -11,4 +12,4 @@ desktop_uidir=ui
 desktop_applaunchname=prowlarr.main
 checkport=false
 ctl_stop=true
-changelog=Prowlarr 3.2.1.5871 (release notes: https://github.com/Prowlarr/Prowlarr/releases/tag/v3.2.1.5871).
+changelog=Installs on FygoOS 1.2.1010 too. The External access switch of the install form no longer looks on when it is off. Prowlarr 3.2.1.5871 (release notes: https://github.com/Prowlarr/Prowlarr/releases/tag/v3.2.1.5871).
