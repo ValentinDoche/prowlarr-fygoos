@@ -38,9 +38,9 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 
 - No empty form (`[]`): FygoOS 1.2.1010 refuses the package. Leave the file out.
 - A switch that is off has no `initValue`: FygoOS shows the string `"false"` as on, and refuses a JSON boolean.
-- `wizard/install`: short `tips`, switch `wizard_port_access`, text `wizard_port`.
-- `wizard/config`: `wizard_port` ("Other apps on the NAS can use Prowlarr's API at http://127.0.0.1:<port>."), switch `wizard_port_access` ("Lets other devices reach Prowlarr on this port."), radio `wizard_open_mode` "Desktop icon opens".
-- `wizard/uninstall`: keep / delete data.
+- `wizard/install`: short `tips` (window, login on first launch), text `wizard_port` ("Used by other apps on the NAS. Keep 9696 unless another app already uses it."), switch `wizard_port_access` ("Lets other devices reach Prowlarr on this port."). Same field order as `wizard/config`.
+- `wizard/config`: `wizard_port` ("Other apps on the NAS can use Prowlarr's API at http://127.0.0.1:<port>."), switch `wizard_port_access` ("Lets other devices reach Prowlarr on this port."), radio `wizard_open_mode` "Desktop icon opens" ("A new browser tab needs External access.").
+- `wizard/uninstall`: radio `wizard_delete_data`, keep (default) / delete ("Everything in the Prowlarr shared folder: indexers, settings, database and backups.").
 - Short plain helpText, no HTML entities, no over-explaining.
 
 ## Data

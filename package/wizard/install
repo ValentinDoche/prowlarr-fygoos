@@ -4,17 +4,13 @@
     "items": [
       {
         "type": "tips",
-        "helpText": "Prowlarr opens in a FygoOS window. On first launch, set up a login. The port lets other apps on the NAS use Prowlarr's API; External access also opens it to your network."
-      },
-      {
-        "type": "switch",
-        "field": "wizard_port_access",
-        "label": "External access"
+        "helpText": "Prowlarr opens in a FygoOS window. On first launch, set up a login."
       },
       {
         "type": "text",
         "field": "wizard_port",
         "label": "Port",
+        "helpText": "Used by other apps on the NAS. Keep 9696 unless another app already uses it.",
         "initValue": "9696",
         "rules": [
           { "required": true, "message": "Enter a port" },
@@ -23,6 +19,12 @@
             "message": "Use a port between 1024 and 65535"
           }
         ]
+      },
+      {
+        "type": "switch",
+        "field": "wizard_port_access",
+        "label": "External access",
+        "helpText": "Lets other devices reach Prowlarr on this port."
       }
     ]
   }
