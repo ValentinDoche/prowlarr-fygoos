@@ -27,8 +27,9 @@
 You need **FygoOS 1.2.1010 or later** (System Settings → Device Information shows your version).
 
 1. Download `prowlarr.fpk` from the [latest release](../../releases/latest).
-2. In FygoOS, open **App Center → Manual install** and pick the file. FygoOS shows a warning because the package is not signed.
-3. Open **Prowlarr** from the desktop and set up a login.
+2. In FygoOS, open **App Center → Manual Install** and pick the file. FygoOS shows a warning because the package is not signed.
+3. In the install form, keep the default values and select **Next**. You can change them later.
+4. Open **Prowlarr** from the desktop and set up a login.
 
 <table>
   <tr>
@@ -45,12 +46,12 @@ You need **FygoOS 1.2.1010 or later** (System Settings → Device Information sh
 
 After the install, only FygoOS administrators can open Prowlarr, from the desktop. Nothing is open on your network.
 
-To open it from other devices, turn on **External access** in **App Settings → Settings → Edit**. Then go to `http://<NAS IP>:9696`, for example `http://192.168.1.20:9696`, and sign in to Prowlarr.
+To use Prowlarr from other devices, go to **App Center → Installed → Prowlarr → App Settings**, then **Settings → Edit**, and turn on **External access**. Then go to `http://<NAS IP>:9696`, for example `http://192.168.1.20:9696`, and sign in to Prowlarr.
 
 | | External access off | External access on |
 |---|---|---|
 | FygoOS desktop | Yes | Yes |
-| Other apps on the NAS, at `http://127.0.0.1:9696` | Yes | Yes |
+| Other apps on the NAS (not in Docker), at `http://127.0.0.1:9696` | Yes | Yes |
 | Other devices on your network | No | Yes |
 
 <table>
@@ -66,7 +67,7 @@ To open it from other devices, turn on **External access** in **App Settings →
 
 ### Other settings
 
-You find these in **App Settings → Settings → Edit** too:
+You find these in the same place:
 
 - **Port**: 9696 by default. Change it if another app already uses it.
 - **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
@@ -83,15 +84,17 @@ In Prowlarr, open **Settings → Apps** and add each app with these addresses:
 
 These are the default ports. Use yours if you changed them.
 
+If Sonarr or Radarr runs in Docker, `127.0.0.1` does not work for **Prowlarr Server**. Turn on **External access** and use the IP of your NAS instead, for example `http://192.168.1.20:9696`.
+
 ### Security
 
 - Port 9696 uses HTTP, without encryption. To use Prowlarr from the internet, put a reverse proxy with HTTPS in front of it.
-- The FygoOS window shares its address with FygoOS, so a security flaw in Prowlarr could reach your FygoOS session. Prowlarr also shows content from other sites (indexer results). The package blocks injected scripts to reduce this risk. Opening Prowlarr in a new browser tab avoids it.
+- The FygoOS window shares its address with FygoOS, so a security flaw in Prowlarr could reach your FygoOS session. Prowlarr also shows content from other sites (indexer results). The package blocks injected scripts to reduce this risk. Opening Prowlarr in a new browser tab, which needs External access on, reduces it further.
 - The `Prowlarr` shared folder contains Prowlarr's API key and your indexer accounts. Only share it with people you trust.
 
 ## Updates
 
-Install the new `.fpk` over the old one: your data stays. Prowlarr's own updater is turned off. This repository checks for new Prowlarr versions every 8 hours.
+Updates are not automatic. Download the new `prowlarr.fpk` from the [latest release](../../releases/latest) and install it the same way, over the old one: your data stays. Prowlarr's own updater is turned off.
 
 ## For developers
 
@@ -113,6 +116,8 @@ Two programs run on the NAS:
 2. **The gateway** ([gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos)), which receives the visits from the FygoOS window and from the Prowlarr port, and passes them to Prowlarr.
 
 FygoOS serves the app under `/app/prowlarr`, which is set as Prowlarr's URL base. On port 9696, the gateway adds `/app/prowlarr` by itself.
+
+A GitHub workflow checks for new Prowlarr versions every 8 hours and opens an issue for the maintainer.
 
 | Path | Content |
 |---|---|
