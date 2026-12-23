@@ -4,6 +4,7 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 
 ## Conventions
 
+- Issues written by Claude (open, comment, close, reopen) go through `.github/workflows/issue.yml`, so that they come from `github-actions[bot]` and not from the owner: `gh workflow run issue.yml -f action=open -f title="..." -F body=@text.md`, or `-f action=comment|close|reopen -f number=N`. Never `gh issue create`, `comment` or `close` with the owner's account.
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
 - Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of openspeedtest-fygoos) and publishes `dist/prowlarr.fpk` only if everything passes. No previews: a version goes straight to a release.
@@ -27,7 +28,7 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 
 ## Access: socket, port, External access, Window / New tab
 
-- Prowlarr listens on `127.0.0.1:49696` with URL base `/app/prowlarr`. The gateway (gateway-fygoos command, pinned in `src/go.mod`, v1.1.3) listens on `${TRIM_APPDEST}/app.sock` and on the chosen port (default 9696): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
+- Prowlarr listens on `127.0.0.1:49696` with URL base `/app/prowlarr`. The gateway (gateway-fygoos command, pinned in `src/go.mod`, v1.2.0) listens on `${TRIM_APPDEST}/app.sock` and on the chosen port (default 9696): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
 - Gateway flags: `-theme`, `-host-from-origin` (FygoOS drops its port from `Host`, and the login redirect would lose it), `-csp enforce`, `-unavailable "Prowlarr is starting or not responding. Wait a minute, then try again. If it still fails, stop it and start it again in the App Center."`.
 - `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, `open_mode=window|tab`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, not 49696, free unless already held by our gateway.
 - `write_entry` rewrites `${TRIM_APPDEST}/ui/config`: gateway iframe (`gatewayPrefix=/app/prowlarr`, `gatewaySocket=app.sock`) or, with External access + `open_mode=tab`, `"type":"url","protocol":"http","port":"<port>","url":"/app/prowlarr/"`. `upgrade_callback` calls it again.
