@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2.1-3
+
+Prowlarr 3.2.1.5871 ([upstream release notes](https://github.com/Prowlarr/Prowlarr/releases/tag/v3.2.1.5871)).
+
+### Core
+
+- Security update of the shared gateway: gateway-fygoos v1.2.1. ([2d1ec19](https://github.com/ValentinDoche/prowlarr-fygoos/commit/2d1ec19))
+
 ## 3.2.1-2
 
 Prowlarr 3.2.1.5871 ([upstream release notes](https://github.com/Prowlarr/Prowlarr/releases/tag/v3.2.1.5871)).
