@@ -45,8 +45,8 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 
 ## Data
 
-- Shared folder `Prowlarr` (`config/resource` `data-share`, rw for `prowlarr`): `config.xml`, `prowlarr.db`, logs, backups, `Definitions`. `data_dir` splits `TRIM_DATA_SHARE_PATHS` with `IFS=: read -ra`, falls back to `TRIM_PKGVAR`.
-- `TRIM_PKGVAR`: `settings`, PID files, `gateway.log`, `prowlarr.out`.
+- Shared folder `Prowlarr` (`config/resource` `data-share`, rw for `prowlarr`): `config.xml`, `prowlarr.db`, logs, backups, `Definitions`. `data_dir` splits `TRIM_DATA_SHARE_PATHS` with `IFS=: read -ra`. Share missing: it uses `TRIM_PKGVAR` only if `config.xml` or `prowlarr.db` is already there and the marker `data-in-share` is not, otherwise it returns 1 and `main start` fails with a message, so that a lost disk or an unmounted volume never gives an empty or old Prowlarr. `main start` writes the marker in `TRIM_PKGVAR` each time it uses the share (a failed write does not block the start); it is only read when the share is missing, so an old one never blocks a reinstall. No force flag: to start from zero, uninstall and install again (FygoOS creates the share at install). `uninstall_callback` then clears `TRIM_PKGVAR` only.
+- `TRIM_PKGVAR`: `settings`, `data-in-share`, PID files, `gateway.log`, `prowlarr.out`.
 - `uninstall_callback` deletes the data only if asked: it refuses relative paths, resolves symlinks before checking where the folder really is (`/vol*/...` or `/var/apps/<app>/...`), writes its messages to stderr and always returns 0.
 - No access to user folders (no `disable_authorization_path`).
 
@@ -63,7 +63,7 @@ Output `dist/prowlarr.fpk` (~200 MB). `tools/fixperms.py` sets root owner, 0755 
 ## Tests
 
 - `tests/integration.sh [fpk]` (default `dist/prowlarr.fpk`; `APP=prowlarr PREFIX=/app/prowlarr PORT=19696 SHARE=Prowlarr OK="200|302"`). Run it in WSL before tagging, from the repo root: `wsl -d Debian -- bash tests/integration.sh`. The script must have LF line endings in the working copy (it fails when Git checked it out with `core.autocrlf=true`). CI runs it too.
-- It also covers `upgrade_callback` (tab and window), the refused ports (49696, one held by another process), Prowlarr's restart through its API (same PID: `prowlarr.pid` stays right) and `uninstall_callback` with both choices: no message when the data is kept, a refusal for each folder when it is to be deleted. Real deletion is not covered: the script only deletes under `/vol*` and `/var/apps/*`, the test runs in `/tmp`.
+- It also covers `upgrade_callback` (tab and window), the refused ports (49696, one held by another process), Prowlarr's restart through its API (same PID: `prowlarr.pid` stays right), a missing shared folder (start refused, or start on the data already in `TRIM_PKGVAR` when there is no marker) and `uninstall_callback` with both choices: no message when the data is kept, a refusal for each folder when it is to be deleted. Real deletion is not covered: the script only deletes under `/vol*` and `/var/apps/*`, the test runs in `/tmp`.
 - CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
 - Manual checks: `/app/prowlarr/api/v1/system/status` (API key from `config.xml`) shows `urlBase: /app/prowlarr`, `packageUpdateMechanism: external`; `ss -ltn` shows Prowlarr on `127.0.0.1:49696` only.
 - CSP: test pages in headless Chrome from Windows on the WSL port, first with `-csp report`, and look for `csp` lines in `gateway.log`.

@@ -101,6 +101,58 @@ check stop 0 "$(cmd main stop)"
 check "status after stop" 3 "$(cmd main status)"
 check "socket removed" no "$([ -e "$W/app/app.sock" ] && echo yes || echo no)"
 
+# Shared folder missing (lost disk, unmounted volume): no start on an empty
+# database, unless Prowlarr's data has always been in the app's own folder.
+running() { # programs running from the test folder
+  local e n=0
+  for e in /proc/[0-9]*/exe; do [[ "$(readlink "$e" 2>/dev/null)" == "$(readlink -f "$W")"/app/* ]] && n=$((n + 1)); done
+  echo "$n"
+}
+refused() { # name
+  rm -f "$W/err"
+  check "$1: start refused" 1 "$(cmd main start)"
+  check "$1: message" 1 "$(grep -c '^Prowlarr did not start because its shared folder is missing or cannot be opened\. .*uninstall Prowlarr and install it again\.$' "$W/err")"
+  check "$1: nothing runs" 0 "$(running)"
+}
+marker() { [ -f "$W/var/data-in-share" ] && echo yes || echo no; }
+data_arg() { tr '\0' '\n' 2>/dev/null < "/proc/$(cat "$W/var/prowlarr.pid")/cmdline" | sed -n 's/^-data=//p'; }
+fresh_var() { # stop first: without its PID file, an app started by mistake would stay
+  cmd main stop >/dev/null
+  rm -rf "$W/var" && cp -r "$W/var.bak" "$W/var"
+}
+check "start on the share leaves the marker" yes "$(marker)"
+mv "$W/share" "$W/share.off" && cp -r "$W/var" "$W/var.bak"
+refused "no share"
+check "no share: no data created" "" "$(ls "$W/var" | grep -E '^(config\.xml|prowlarr\.db)$')"
+check "no share: status" 3 "$(cmd main status)"
+check "no share: stop" 0 "$(cmd main stop)"
+cp "$W/share.off/$SHARE/config.xml" "$W/share.off/$SHARE/prowlarr.db" "$W/var/"
+refused "no share, marker, old data in the app folder"
+fresh_var; rm -f "$W/var/data-in-share"
+refused "no share, no marker, no data"
+for f in config.xml prowlarr.db; do # each file alone is enough
+  fresh_var; rm -f "$W/var/data-in-share"
+  cp "$W/share.off/$SHARE/$f" "$W/var/"
+  r="$(cmd main start)"; check "no share, no marker, $f in the app folder: start" 0 "$r"; [ "$r" = 0 ] || dump
+  check "$f in the app folder: used" "$W/var" "$(data_arg)"
+  check "$f in the app folder: no marker" no "$(marker)"
+  check "$f in the app folder: status" 0 "$(cmd main status)"
+  check "$f in the app folder: stop" 0 "$(cmd main stop)"
+  check "$f in the app folder: stopped" 0 "$(running)"
+done
+# Installed again: the share is back, empty, and an old marker may still be there.
+fresh_var; mkdir -p "$W/share/$SHARE"
+check "new share, old marker: start" 0 "$(cmd main start)"
+check "new share, old marker: share used" "$W/share/$SHARE" "$(data_arg)"
+check "new share, old marker: stop" 0 "$(cmd main stop)"
+rm -rf "$W/share" && mv "$W/share.off" "$W/share"
+# safe_write refuses a symlink: the marker cannot be written.
+fresh_var; rm -f "$W/var/data-in-share"; ln -s "$W/nowhere" "$W/var/data-in-share"
+check "marker not writable: start" 0 "$(cmd main start)"
+check "marker not writable: not written" no "$(marker)"
+check "marker not writable: stop" 0 "$(cmd main stop)"
+fresh_var; rm -rf "$W/var.bak"
+
 # With the app stopped, so that only the rule on the internal port can refuse it.
 check "internal port is free" "" "$(listener 49696)"
 check "internal port refused" 1 "$(wizard_port=49696 cmd config_callback)"
@@ -127,5 +179,10 @@ check "keep data: data intact" yes "$(intact)"
 check "uninstall_callback, delete data" 0 "$(uninstall true)"
 check "delete data: refused outside a volume" 2 "$(grep -c '^Unexpected data folder, nothing deleted: ' "$W/uninstall.err")"
 check "delete data: data intact" yes "$(intact)"
+mv "$W/share" "$W/share.off"
+check "uninstall_callback, delete data, no share" 0 "$(uninstall true)"
+check "no share: says so, one refusal" "1 1" "$(grep -c '^Prowlarr shared folder not found' "$W/uninstall.err") $(grep -c "^Unexpected data folder, nothing deleted: $(readlink -f "$W")/var$" "$W/uninstall.err")"
+mv "$W/share.off" "$W/share"
+check "no share: data intact" yes "$(intact)"
 
 if [ "$fails" -eq 0 ]; then echo "All checks passed."; else echo "$fails check(s) failed."; exit 1; fi

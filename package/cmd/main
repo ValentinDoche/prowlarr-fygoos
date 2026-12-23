@@ -4,7 +4,12 @@
 start_prowlarr() {
   pid_of prowlarr >/dev/null && return 0
   port_in_use "$PROWLARR_PORT" && fail "Port $PROWLARR_PORT is used by another app, and Prowlarr needs it. Stop that app, then start Prowlarr again."
-  local data; data="$(data_dir)"
+  # fail inside $(data_dir) would only leave the subshell: check the result here.
+  local data
+  data="$(data_dir)" || fail "Prowlarr did not start because its shared folder is missing or cannot be opened. Check that its disk or volume is back, then start Prowlarr again. To start from scratch instead, uninstall Prowlarr and install it again."
+  # Remember that the data is in the share (see data_dir). Not worth blocking a start.
+  [ "$data" = "${TRIM_PKGVAR}" ] || echo "$data" | safe_write "$SHARE_MARKER" 2>/dev/null \
+    || echo "Cannot write $SHARE_MARKER." >&2
   # First start: no browser, updates come with the package.
   [ -f "$data/config.xml" ] || safe_write "$data/config.xml" <<XML || fail "Cannot write $data/config.xml."
 <Config>

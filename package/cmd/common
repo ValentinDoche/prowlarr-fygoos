@@ -33,7 +33,14 @@ pid_of() {
 }
 
 # Prowlarr's data (config, database, backups, logs) lives in the "Prowlarr" shared
-# folder, visible in Files. Falls back to TRIM_PKGVAR if the share is missing.
+# folder, visible in Files. If the share is missing, use TRIM_PKGVAR only when it
+# already holds Prowlarr's data and SHARE_MARKER is absent (an install that has
+# always run there). Otherwise print nothing and return 1: after a lost disk or an
+# unmounted volume, Prowlarr must not start on an empty or old database. Each
+# caller decides what to do then.
+# SHARE_MARKER: left by "main start" when it uses the share. Data in TRIM_PKGVAR is
+# then an old leftover (up to 3.2.1-2, a missing share started a new database there).
+SHARE_MARKER="${TRIM_PKGVAR}/data-in-share"
 data_dir() {
   local d shares=()
   IFS=: read -ra shares <<< "${TRIM_DATA_SHARE_PATHS:-}"
@@ -41,6 +48,8 @@ data_dir() {
     "/var/apps/${TRIM_APPNAME:-prowlarr}/shares/Prowlarr" "/var/apps/${TRIM_APPNAME:-prowlarr}/share/Prowlarr"; do
     case "$d" in */Prowlarr) [ -d "$d" ] && { echo "$d"; return; } ;; esac
   done
+  [ ! -e "$SHARE_MARKER" ] || return 1
+  [ -f "${TRIM_PKGVAR}/config.xml" ] || [ -f "${TRIM_PKGVAR}/prowlarr.db" ] || return 1
   echo "${TRIM_PKGVAR}"
 }
 
