@@ -9,7 +9,7 @@
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/prowlarr-fygoos?label=release)](../../releases/latest)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-2EA44F?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
 
-<img src="docs/screenshots/hero-3.2.1-2.png" width="860" alt="Prowlarr running in a FygoOS window">
+<img src="docs/screenshots/hero-3.2.1-3.png" width="860" alt="Prowlarr running in a FygoOS window">
 
 </div>
 
@@ -33,8 +33,8 @@ You need **FygoOS 1.2.1010 or later** (System Settings → Device Information sh
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/install-3.2.1-2.png" alt="Install form"></td>
-    <td width="50%"><img src="docs/screenshots/app-center-3.2.1-2.png" alt="Prowlarr in the App Center"></td>
+    <td width="50%"><img src="docs/screenshots/install-3.2.1-3.png" alt="Install form"></td>
+    <td width="50%"><img src="docs/screenshots/app-center-3.2.1-3.png" alt="Prowlarr in the App Center"></td>
   </tr>
   <tr>
     <td align="center"><sub>Install form</sub></td>
@@ -56,8 +56,8 @@ To use Prowlarr from other devices, go to **App Center → Installed → Prowlar
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/settings-3.2.1-2.png" alt="External access and port"></td>
-    <td width="50%"><img src="docs/screenshots/settings-general-3.2.1-2.png" alt="Address in FygoOS, no port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-3.2.1-3.png" alt="External access and port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-general-3.2.1-3.png" alt="Address in FygoOS, no port"></td>
   </tr>
   <tr>
     <td align="center"><sub>External access and port</sub></td>
