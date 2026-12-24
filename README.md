@@ -71,6 +71,7 @@ You find these in the same place:
 
 - **Port**: 9696 by default. Change it if another app already uses it.
 - **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
+- **Use HTTP/1.1 for outgoing requests**: on by default. It avoids random failures of indexers behind Cloudflare, for example C411, caused by a bug outside this package. Turn it off once Prowlarr is fixed. Prowlarr restarts when you change it.
 
 ### Connecting Sonarr and Radarr
 

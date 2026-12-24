@@ -1,6 +1,18 @@
 #!/bin/bash
 . "$(dirname "$0")/common"
 
+# One start, stop or restart at a time: FygoOS can stop and start the app while
+# config_callback restarts Prowlarr, and two Prowlarr would share the same data.
+# Wait $1 seconds at most; return 1 if another call still holds the lock. The lock
+# is on the folder itself, so there is no file to create, and it ends with this
+# script: the programs do not inherit it (9<&-). Without flock, go on unlocked.
+lock() {
+  command -v flock >/dev/null || return 0
+  { exec 9< "${TRIM_PKGVAR}"; } 2>/dev/null || return 0
+  flock -w "$1" 9
+  [ $? -ne 1 ]
+}
+
 start_prowlarr() {
   pid_of prowlarr >/dev/null && return 0
   port_in_use "$PROWLARR_PORT" && fail "Port $PROWLARR_PORT is used by another app, and Prowlarr needs it. Stop that app, then start Prowlarr again."
@@ -21,11 +33,16 @@ XML
   # .NET needs ICU for culture data; without it, run in invariant mode.
   compgen -G '/usr/lib/*/libicuuc.so.*' >/dev/null || compgen -G '/usr/lib/libicuuc.so.*' >/dev/null \
     || export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+  # Temporary: HTTP/1.1 only, because of dotnet/runtime#139478 (HTTP/2
+  # COMPRESSION_ERROR with some Cloudflare edges, see Prowlarr/Prowlarr#2895).
+  # Remove it, and its setting, once the .NET bundled by Prowlarr is fixed or
+  # Prowlarr falls back to HTTP/1.1 by itself.
+  [ "$(http1_only)" = "false" ] || export "$HTTP1_ENV"
   PROWLARR__SERVER__BINDADDRESS=127.0.0.1 PROWLARR__SERVER__PORT="$PROWLARR_PORT" \
   PROWLARR__SERVER__URLBASE=/app/prowlarr PROWLARR__APP__LAUNCHBROWSER=false \
   PROWLARR__UPDATE__MECHANISM=External PROWLARR__UPDATE__AUTOMATICALLY=false \
     nohup "$(prowlarr_bin)" -nobrowser -data="$data" \
-    >> "${TRIM_PKGVAR}/prowlarr.out" 2>&1 &
+    >> "${TRIM_PKGVAR}/prowlarr.out" 2>&1 9<&- &
   echo $! > "${TRIM_PKGVAR}/prowlarr.pid"
   for _ in $(seq 1 60); do
     port_in_use "$PROWLARR_PORT" && return 0
@@ -44,7 +61,7 @@ start_gateway() {
     -prefix /app/prowlarr -target "127.0.0.1:${PROWLARR_PORT}" -settings "${SETTINGS}" \
     -csp enforce \
     -theme -host-from-origin -unavailable "Prowlarr is starting or not responding. Wait a minute, then try again. If it still fails, stop it and start it again in the App Center." \
-    >> "${TRIM_PKGVAR}/gateway.log" 2>&1 &
+    >> "${TRIM_PKGVAR}/gateway.log" 2>&1 9<&- &
   echo $! > "${TRIM_PKGVAR}/gateway.pid"
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     [ -S "${TRIM_APPDEST}/app.sock" ] && return 0
@@ -67,12 +84,28 @@ case "$1" in
     [ -n "$(arch)" ] || fail "Unsupported architecture: $(uname -m)."
     mkdir -p "${TRIM_PKGVAR}"
     drop_symlinks "${TRIM_PKGVAR}/gateway.log" "${TRIM_PKGVAR}/prowlarr.out"
+    lock 120 || fail "Prowlarr is already starting or stopping. Wait a minute, then try again."
     start_prowlarr
     start_gateway
     ;;
   stop)
+    # A restart stops Prowlarr (30 s at most) before it starts the new one: after
+    # 40 s there is a process to stop, so stop it even without the lock.
+    lock 40
     stop_one gateway
     stop_one prowlarr
+    ;;
+  restart-prowlarr) # from config_callback, to apply http1_only; the gateway keeps running
+    lock 120 || fail "The settings are saved, but Prowlarr is still starting or stopping. Stop it and start it again to apply them."
+    # Stopped, or run by another user (it must not come back as this one): the
+    # next start applies the setting. Started since the change: nothing to do.
+    pid="$(pid_of prowlarr)" && [ -O "/proc/$pid" ] || exit 0
+    now=false
+    tr '\0' '\n' < "/proc/$pid/environ" | grep -qx "$HTTP1_ENV" && now=true
+    [ "$now" != "$(http1_only)" ] || exit 0
+    drop_symlinks "${TRIM_PKGVAR}/prowlarr.out"
+    stop_one prowlarr
+    start_prowlarr
     ;;
   status)
     pid_of prowlarr >/dev/null && pid_of gateway >/dev/null && exit 0

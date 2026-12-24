@@ -31,7 +31,7 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 
 - Prowlarr listens on `127.0.0.1:49696` with URL base `/app/prowlarr`. The gateway (gateway-fygoos command, pinned in `src/go.mod`, v1.3.0) listens on `${TRIM_APPDEST}/app.sock` and on the chosen port (default 9696): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
 - Gateway flags: `-theme`, `-host-from-origin` (FygoOS drops its port from `Host`, and the login redirect would lose it), `-csp enforce`, `-unavailable "Prowlarr is starting or not responding. Wait a minute, then try again. If it still fails, stop it and start it again in the App Center."`.
-- `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, `open_mode=window|tab`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, not 49696, free unless already held by our gateway.
+- `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, `open_mode=window|tab`, `http1_only=true|false` (missing, as before 3.2.1-4: true), written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, not 49696, free unless already held by our gateway. `http1_only` is read when Prowlarr starts: `config_callback` restarts Prowlarr alone (`main restart-prowlarr`) when it changes, if Prowlarr runs, as the same user, without the new value.
 - `write_entry` rewrites `${TRIM_APPDEST}/ui/config`: gateway iframe (`gatewayPrefix=/app/prowlarr`, `gatewaySocket=app.sock`) or, with External access + `open_mode=tab`, `"type":"url","protocol":"http","port":"<port>","url":"/app/prowlarr/"`. `upgrade_callback` calls it again.
 - `safe_write` for every file the scripts write (temp file + `mv -f`, refuses symlinks).
 - Admin-only desktop entry (`allUsers:false`, `accessPerm:readonly`).
@@ -40,8 +40,9 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 
 - No empty form (`[]`): FygoOS 1.2.1010 refuses the package. Leave the file out.
 - A switch that is off has no `initValue`: FygoOS shows the string `"false"` as on, and refuses a JSON boolean.
-- `wizard/install`: short `tips` (window, login on first launch), text `wizard_port` ("Used by other apps on the NAS. Keep 9696 unless another app already uses it."), switch `wizard_port_access` ("Lets other devices reach Prowlarr on this port."). Same field order as `wizard/config`.
-- `wizard/config`: `wizard_port` ("Other apps on the NAS can use Prowlarr's API at http://127.0.0.1:<port>."), switch `wizard_port_access` ("Lets other devices reach Prowlarr on this port."), radio `wizard_open_mode` "Desktop icon opens" ("A new browser tab needs External access.").
+- `wizard/install`: short `tips` (window, login on first launch), text `wizard_port` ("Used by other apps on the NAS. Keep 9696 unless another app already uses it."), switch `wizard_port_access` ("Lets other devices reach Prowlarr on this port."), radio `wizard_http1_only` (as in `wizard/config`). Same field order as `wizard/config`.
+- `wizard/config`: `wizard_port` ("Other apps on the NAS can use Prowlarr's API at http://127.0.0.1:<port>."), switch `wizard_port_access` ("Lets other devices reach Prowlarr on this port."), radio `wizard_http1_only` "Use HTTP/1.1 for outgoing requests", On (default) / Off ("Avoids random failures of indexers behind Cloudflare, for example C411. Turn off once Prowlarr is fixed."), radio `wizard_open_mode` "Desktop icon opens" ("A new browser tab needs External access."). `wizard_http1_only` is a radio and not a switch: what FygoOS shows and sends for a switch that is on by default and turned off is not proven.
+- The form area is about 400 px high and scrolls: the help text of a fourth field is out of sight at first. Put last the field that needs its help the least.
 - `wizard/uninstall`: radio `wizard_delete_data`, keep (default) / delete ("Everything in the Prowlarr shared folder: indexers, settings, database and backups.").
 - Short plain helpText, no HTML entities, no over-explaining.
 
@@ -65,7 +66,7 @@ Output `dist/prowlarr.fpk` (~200 MB). `tools/fixperms.py` sets root owner, 0755 
 ## Tests
 
 - `tests/integration.sh [fpk]` (default `dist/prowlarr.fpk`; `APP=prowlarr PREFIX=/app/prowlarr PORT=19696 SHARE=Prowlarr OK="200|302"`). Run it in WSL before tagging, from the repo root: `wsl -d Debian -- bash tests/integration.sh`. The script must have LF line endings in the working copy (it fails when Git checked it out with `core.autocrlf=true`). CI runs it too.
-- It also covers `upgrade_callback` (tab and window), the refused ports (49696, one held by another process), Prowlarr's restart through its API (same PID: `prowlarr.pid` stays right), a missing shared folder (start refused, or start on the data already in `TRIM_PKGVAR` when there is no marker) and `uninstall_callback` with both choices: no message when the data is kept, a refusal for each folder when it is to be deleted. Real deletion is not covered: the script only deletes under `/vol*` and `/var/apps/*`, the test runs in `/tmp`.
+- It also covers the HTTP/1.1 option (variable in Prowlarr's environment, restart on a change), a start or stop during a restart, `upgrade_callback` (tab and window), the refused ports (49696, one held by another process), Prowlarr's restart through its API (same PID: `prowlarr.pid` stays right), a missing shared folder (start refused, or start on the data already in `TRIM_PKGVAR` when there is no marker) and `uninstall_callback` with both choices: no message when the data is kept, a refusal for each folder when it is to be deleted. Real deletion is not covered: the script only deletes under `/vol*` and `/var/apps/*`, the test runs in `/tmp`.
 - CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
 - Manual checks: `/app/prowlarr/api/v1/system/status` (API key from `config.xml`) shows `urlBase: /app/prowlarr`, `packageUpdateMechanism: external`; `ss -ltn` shows Prowlarr on `127.0.0.1:49696` only.
 - CSP: test pages in headless Chrome from Windows on the WSL port, first with `-csp report`, and look for `csp` lines in `gateway.log`.
@@ -80,12 +81,14 @@ Written for the person who installs the app: plain words, one idea per point, wh
 
 - **Layout**: one package with both runtimes, `app/prowlarr-{arm64,amd64}/bin/` (the release's `Prowlarr/` folder renamed) and `app/prowlarr-<arch>/package_info`, gateways `app/bin/gateway-{arm64,amd64}`. `cmd/common` picks with `arch()` (`uname -m`); `pid_of` checks `/proc/<pid>/exe` against the right binary.
 - **Runs from a folder named `bin`**: Prowlarr reads `../package_info` only then, which sets the external update mechanism and the package version shown in System → Status.
+- **One start, stop or restart at a time**: `cmd/main` holds a lock (`flock` on the `TRIM_PKGVAR` folder, not inherited by the programs), because FygoOS may stop and start the app while `config_callback` restarts Prowlarr. `stop` waits 40 s at most, then stops anyway. Without `flock`, no lock.
 - **Slow start**: `cmd/main start` waits 60 s for Prowlarr's port. If Prowlarr is still running after that, it starts the gateway anyway and returns 0; the window shows the `-unavailable` message until Prowlarr answers.
 - **Env vars** (prefix `PROWLARR__`, like Sonarr's; `Prowlarr:Server` and `Prowlarr:Update` sections in the binaries; port, bind address and URL base verified at runtime): `PROWLARR__SERVER__BINDADDRESS=127.0.0.1`, `PROWLARR__SERVER__PORT=49696`, `PROWLARR__SERVER__URLBASE=/app/prowlarr`, `PROWLARR__APP__LAUNCHBROWSER=false`, `PROWLARR__UPDATE__MECHANISM=External`, `PROWLARR__UPDATE__AUTOMATICALLY=false`. Started with `-nobrowser -data=<share>`.
 - **First `config.xml`** (seeded with `safe_write` if missing): `LaunchBrowser=False`, `UpdateMechanism=External`, `AnalyticsEnabled=False`. .NET runs in invariant globalization mode when ICU is missing.
 - **CSP**: `-csp enforce` without `-csp-extra`; no violation on the main pages in report mode (Prowlarr uses no blob worker, unlike Sonarr).
 - **API v1** (not v3 like Sonarr). Prowlarr v3 asks for an authentication method on first launch; its `AllowedHosts` setting, if filled, must include every host used (FygoOS host for the window, `127.0.0.1` for the other apps).
 - **Update procedure**: set `PROWLARR_VERSION` in `build.sh` and `version=<first three parts>-1`, build (downloads and verifies), test in WSL, push the tag.
+- **At each Prowlarr update**: check whether [dotnet/runtime#139478](https://github.com/dotnet/runtime/issues/139478) is fixed in the bundled .NET. If so, remove the HTTP/1.1 workaround (`DOTNET_SYSTEM_NET_HTTP_SOCKETSHTTPHANDLER_HTTP2SUPPORT=false` in `cmd/common`, `restart-prowlarr` in `cmd/main`, the `http1_only` setting and its form field, its checks in `tests/integration.sh`, its line in the README, this line).
 
 ## Scope
 

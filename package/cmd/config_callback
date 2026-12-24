@@ -1,4 +1,10 @@
 #!/bin/bash
 . "$(dirname "$0")/common"
+old="$(http1_only)"
 write_settings
+# The gateway re-reads its settings by itself, but Prowlarr gets http1_only when
+# it starts: restart it on a change, if it runs.
+if [ "$(http1_only)" != "$old" ]; then
+  bash "$(dirname "$0")/main" restart-prowlarr || exit 1
+fi
 exit 0

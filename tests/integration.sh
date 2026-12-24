@@ -45,15 +45,54 @@ cmd() { bash "$W/pkg/cmd/$1" "${@:2}" >/dev/null 2>&1; echo $?; }
 check "no CRLF in cmd/*" 0 "$(grep -l $'\r' "$W"/pkg/cmd/* | wc -l)"
 check "cmd/main is executable" yes "$([ -x "$W/pkg/cmd/main" ] && echo yes || echo no)"
 
+# HTTP/1.1 option: what Prowlarr got in its environment when it started.
+http1=DOTNET_SYSTEM_NET_HTTP_SOCKETSHTTPHANDLER_HTTP2SUPPORT=false
+http2_env() {
+  local e; e="$(tr '\0' '\n' 2>/dev/null < "/proc/$(cat "$W/var/prowlarr.pid")/environ")"
+  grep -q '^PROWLARR__SERVER__PORT=' <<< "$e" || { echo "no Prowlarr"; return; }
+  grep '^DOTNET_SYSTEM_NET_HTTP_SOCKETSHTTPHANDLER_HTTP2SUPPORT=' <<< "$e" || echo unset
+}
+stored() { sed -n "s/^$1=//p" "$W/var/settings"; }
+pids() { cat "$W/var/prowlarr.pid" "$W/var/gateway.pid" | xargs; }
+
+running() { # programs running from the test folder
+  local e n=0
+  for e in /proc/[0-9]*/exe; do [[ "$(readlink "$e" 2>/dev/null)" == "$(readlink -f "$W")"/app/* ]] && n=$((n + 1)); done
+  echo "$n"
+}
+
 check install_callback 0 "$(wizard_port=$PORT wizard_port_access=false cmd install_callback)"
+check "HTTP/1.1 only is stored on by default" true "$(stored http1_only)"
+sed -i '/^http1_only=/d' "$W/var/settings" # as saved by 3.2.1-3 and older
 r="$(cmd main start)"; check start 0 "$r"; [ "$r" = 0 ] || dump
 check status 0 "$(cmd main status)"
+check "HTTP/1.1 only, no stored value" "$http1" "$(http2_env)"
 sleep 2
 check "socket answers" "$OK" "$(sock "http://x$PREFIX/")"
 check "localhost port answers" "$OK" "$(code "http://127.0.0.1:$PORT$PREFIX/")"
 check "LAN blocked" 000 "$(code "http://$lan:$PORT$PREFIX/")"
 check "CSP header" 1 "$(curl -s -m 5 -o /dev/null -D - -H 'Accept: text/html' --unix-socket "$W/app/app.sock" "http://x$PREFIX/" | grep -ci '^content-security-policy:')"
 check "desktop entry is a window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
+
+form() { wizard_port=$PORT wizard_port_access=false cmd config_callback; } # the caller sets wizard_http1_only
+read -r p g <<< "$(pids)"
+check "HTTP/1.1 only, already on" 0 "$(wizard_http1_only=true form)"
+check "HTTP/1.1 only, already on: no restart" "$p $g" "$(pids)"
+check "HTTP/1.1 only off" 0 "$(wizard_http1_only=false form)"
+check "HTTP/1.1 only off: stored" false "$(stored http1_only)"
+check "HTTP/1.1 only off: variable" unset "$(http2_env)"
+check "HTTP/1.1 only off: only Prowlarr restarted" "yes $g" "$(read -r a b <<< "$(pids)"; [ "$a" != "$p" ] && echo "yes $b")"
+check "HTTP/1.1 only off: status" 0 "$(cmd main status)"
+p="$(pids)"
+check "form without the option" 0 "$(form)"
+check "form without the option: still off, no restart" "false $p" "$(stored http1_only) $(pids)"
+check "HTTP/1.1 only off: stop" 0 "$(cmd main stop)"
+check "HTTP/1.1 only off: start" 0 "$(cmd main start)"
+check "HTTP/1.1 only off: variable after a new start" unset "$(http2_env)"
+check "HTTP/1.1 only on" 0 "$(wizard_http1_only=true form)"
+check "HTTP/1.1 only on: stored" true "$(stored http1_only)"
+check "HTTP/1.1 only on: variable" "$http1" "$(http2_env)"
+check "HTTP/1.1 only on: status" 0 "$(cmd main status)"
 
 check "External access on" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
 sleep 6
@@ -100,14 +139,67 @@ check "status after the restart" 0 "$(cmd main status)"
 check stop 0 "$(cmd main stop)"
 check "status after stop" 3 "$(cmd main status)"
 check "socket removed" no "$([ -e "$W/app/app.sock" ] && echo yes || echo no)"
+check "HTTP/1.1 only changed while stopped" 0 "$(wizard_http1_only=false form)"
+check "changed while stopped: stored, not started" "false, port free" "$(stored http1_only), port $(listener 49696 | grep . || echo free)"
+check "HTTP/1.1 only back on" 0 "$(wizard_http1_only=true form)"
+
+# FygoOS may stop and start the app while config_callback restarts Prowlarr: one
+# at a time, never two Prowlarr on the same data.
+saving() { # change the option in the background, come back during the restart
+  wizard_http1_only="$1" form > "$W/saving" & saving=$!
+  for _ in $(seq 100); do [ "$(stored http1_only)" = "$1" ] && break; sleep 0.1; done
+  sleep 0.3
+}
+saved() { wait "$saving"; cat "$W/saving"; }
+one_each() { # Prowlarr and the gateway run once, with the right PID files
+  [ "$(running)" = 2 ] && [ "$(cat "$W/var/prowlarr.pid")" = "$(listener 49696)" ] && [ "$(cmd main status)" = 0 ] && echo yes || echo no
+}
+hold() { exec 8< "$W/var"; flock -w 5 8 || check "the lock is free" yes no; } # as another start, stop or restart does
+release() { exec 8<&-; }
+
+check "overlap: start" 0 "$(cmd main start)"
+check "the programs do not hold the lock" 0 "$(find $(pids | sed 's:[0-9]*:/proc/&/fd:g') -lname "$(readlink -f "$W/var")" | wc -l)"
+old="$(listener 49696)"
+saving false
+check "start during a restart" 0 "$(cmd main start)"
+check "start during a restart: waited for the new Prowlarr" "yes unset" "$([ "$(listener 49696)" != "$old" ] && one_each) $(http2_env)"
+check "start during a restart: settings saved" 0 "$(saved)"
+check "start during a restart: one of each" yes "$(one_each)"
+saving true
+check "stop and start during a restart" "0 0" "$(cmd main stop) $(cmd main start)"
+check "stop and start during a restart: settings saved" 0 "$(saved)"
+check "stop and start during a restart: one of each" yes "$(one_each)"
+check "stop and start during a restart: variable" "$http1" "$(http2_env)"
+saving false
+check "stop during a restart" 0 "$(cmd main stop)"
+check "stop during a restart: settings saved" 0 "$(saved)"
+check "stop during a restart: nothing runs" 0 "$(running)"
+check "overlap: start again" 0 "$(cmd main start)"
+p="$(pids)"
+check "restart with nothing to change" 0 "$(cmd main restart-prowlarr)"
+check "restart with nothing to change: no restart" "$p" "$(pids)"
+sed -i 's/^http1_only=.*/http1_only=true/' "$W/var/settings"
+cmd main stop > "$W/stopping" & stopping=$!
+sleep 0.3
+check "restart during a stop" 0 "$(cmd main restart-prowlarr)"
+wait "$stopping"
+check "restart during a stop: nothing runs" "0 0" "$(cat "$W/stopping") $(running)"
+hold
+cmd main start 8<&- > "$W/starting" & starting=$!
+sleep 3
+check "start waits for its turn" 0 "$(running)"
+release; wait "$starting"
+check "start waits for its turn, then starts" "0 yes" "$(cat "$W/starting") $(one_each)"
+hold
+check "stop with a lock that is never released" 0 "$(cmd main stop 8<&-)"
+check "stop with a lock that is never released: nothing runs" 0 "$(running)"
+release
+mkdir "$W/noflock" && ln -s /usr/sbin/* "$W/noflock" 2>/dev/null; ln -sf /usr/bin/* "$W/noflock"; rm -f "$W/noflock/flock"
+check "without flock: start, status, stop" "0 0 0" "$(PATH="$W/noflock"; command -v flock; echo "$(cmd main start) $(cmd main status) $(cmd main stop)")"
+check "without flock: nothing runs" 0 "$(running)"
 
 # Shared folder missing (lost disk, unmounted volume): no start on an empty
 # database, unless Prowlarr's data has always been in the app's own folder.
-running() { # programs running from the test folder
-  local e n=0
-  for e in /proc/[0-9]*/exe; do [[ "$(readlink "$e" 2>/dev/null)" == "$(readlink -f "$W")"/app/* ]] && n=$((n + 1)); done
-  echo "$n"
-}
 refused() { # name
   rm -f "$W/err"
   check "$1: start refused" 1 "$(cmd main start)"

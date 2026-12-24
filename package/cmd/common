@@ -76,6 +76,11 @@ drop_symlinks() {
 
 setting() { sed -n "s/^$1=//p" "${SETTINGS}" 2>/dev/null; }
 
+HTTP1_ENV=DOTNET_SYSTEM_NET_HTTP_SOCKETSHTTPHANDLER_HTTP2SUPPORT=false
+# HTTP/1.1 only for Prowlarr's outgoing requests (see start_prowlarr). On unless
+# turned off: settings saved before 3.2.1-4 do not have it.
+http1_only() { [ "$(setting http1_only)" = "false" ] && echo false || echo true; }
+
 port_in_use() {
   ss -Hltn "( sport = :$1 )" 2>/dev/null | grep -q .
 }
@@ -110,9 +115,10 @@ JSON
 # Save the wizard values for the gateway, which re-reads them every 5 s, then
 # update the desktop entry.
 write_settings() {
-  local access="false" port="${wizard_port:-9696}" mode="window"
+  local access="false" port="${wizard_port:-9696}" mode="window" http1="true"
   [ "${wizard_port_access:-false}" = "true" ] && access="true"
   [ "${wizard_open_mode:-$(setting open_mode)}" = "tab" ] && mode="tab"
+  [ "${wizard_http1_only:-$(http1_only)}" = "false" ] && http1="false"
   case "$port" in
     ''|*[!0-9]*) fail "The port must be a number between 1024 and 65535." ;;
   esac
@@ -126,7 +132,7 @@ write_settings() {
   fi
 
   mkdir -p "${TRIM_PKGVAR}" \
-    && printf 'port_access=%s\nport=%s\nopen_mode=%s\n' "$access" "$port" "$mode" | safe_write "${SETTINGS}" \
+    && printf 'port_access=%s\nport=%s\nopen_mode=%s\nhttp1_only=%s\n' "$access" "$port" "$mode" "$http1" | safe_write "${SETTINGS}" \
     || fail "Cannot write ${SETTINGS}."
   write_entry
 }

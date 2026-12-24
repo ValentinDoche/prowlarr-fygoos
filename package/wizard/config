@@ -24,6 +24,17 @@
       },
       {
         "type": "radio",
+        "field": "wizard_http1_only",
+        "label": "Use HTTP/1.1 for outgoing requests",
+        "helpText": "Avoids random failures of indexers behind Cloudflare, for example C411. Turn off once Prowlarr is fixed.",
+        "initValue": "true",
+        "options": [
+          { "label": "On", "value": "true" },
+          { "label": "Off", "value": "false" }
+        ]
+      },
+      {
+        "type": "radio",
         "field": "wizard_open_mode",
         "label": "Desktop icon opens",
         "helpText": "A new browser tab needs External access.",
