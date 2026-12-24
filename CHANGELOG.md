@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.2.1-4
+
+Prowlarr 3.2.1.5871 ([upstream release notes](https://github.com/Prowlarr/Prowlarr/releases/tag/v3.2.1.5871)).
+
+### Features
+
+- New option in the app settings and the install form: use HTTP/1.1 for outgoing requests, on by default. Prowlarr restarts when it changes. ([f68f3d0](https://github.com/ValentinDoche/prowlarr-fygoos/commit/f68f3d0))
+
+### Fixes
+
+- Indexers behind Cloudflare no longer fail at random with an HTTP/2 `COMPRESSION_ERROR`: with this option on, Prowlarr uses HTTP/1.1 for all its outgoing requests, until .NET is fixed ([issue 5](https://github.com/ValentinDoche/prowlarr-fygoos/issues/5)). ([f68f3d0](https://github.com/ValentinDoche/prowlarr-fygoos/commit/f68f3d0))
+
+### Core
+
+- Shared gateway updated: gateway-fygoos v1.3.0. ([d6a534e](https://github.com/ValentinDoche/prowlarr-fygoos/commit/d6a534e))
+
 ## 3.2.1-3
 
 Prowlarr 3.2.1.5871 ([upstream release notes](https://github.com/Prowlarr/Prowlarr/releases/tag/v3.2.1.5871)).

@@ -1,5 +1,5 @@
 appname=prowlarr
-version=3.2.1-3
+version=3.2.1-4
 display_name=Prowlarr
 desc=<p>Indexer manager for the *arr apps: manages your trackers and Usenet indexers in one place and syncs them to Sonarr, Radarr and others.</p><p><br><a href="https://github.com/ValentinDoche/prowlarr-fygoos">Package repository</a></p>
 source=thirdparty
@@ -12,4 +12,4 @@ desktop_uidir=ui
 desktop_applaunchname=prowlarr.main
 checkport=false
 ctl_stop=true
-changelog=Security update of the shared gateway, v1.2.1 (changes: https://github.com/ValentinDoche/gateway-fygoos/compare/v1.2.0...v1.2.1).
+changelog=Fixes: random HTTP/2 errors with indexers behind Cloudflare. Prowlarr now uses HTTP/1.1 for all outgoing requests (temporary workaround, on by default, can be turned off in App Settings). Core: gateway-fygoos v1.3.0.
