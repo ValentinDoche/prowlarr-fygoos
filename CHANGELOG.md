@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.2.1-5
+
+Prowlarr 3.2.1.5871 ([upstream release notes](https://github.com/Prowlarr/Prowlarr/releases/tag/v3.2.1.5871)).
+
+### Fixes
+
+- The "Desktop icon opens" option is removed: FygoOS did not apply its changes. The icon opens the FygoOS window; with External access on, the address with the port still works in a browser ([issue 7](https://github.com/ValentinDoche/prowlarr-fygoos/issues/7)). ([bb2df48](https://github.com/ValentinDoche/prowlarr-fygoos/commit/bb2df48))
+
+### Core
+
+- Shared gateway updated: gateway-fygoos v1.4.1. ([fd56a2a](https://github.com/ValentinDoche/prowlarr-fygoos/commit/fd56a2a))
+
 ## 3.2.1-4
 
 Prowlarr 3.2.1.5871 ([upstream release notes](https://github.com/Prowlarr/Prowlarr/releases/tag/v3.2.1.5871)).

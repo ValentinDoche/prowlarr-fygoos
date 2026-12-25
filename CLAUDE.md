@@ -16,7 +16,7 @@ Prowlarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/
 
 ## Manifest
 
-- `appname=prowlarr`, `version=<Prowlarr x.y.z>-<r>` (currently `3.2.1-4`). Prowlarr's version has four parts: the full one is `PROWLARR_VERSION` in `build.sh`, which checks they match.
+- `appname=prowlarr`, `version=<Prowlarr x.y.z>-<r>` (currently `3.2.1-5`). Prowlarr's version has four parts: the full one is `PROWLARR_VERSION` in `build.sh`, which checks they match.
 - `maintainer=Prowlarr`, `maintainer_url=https://prowlarr.com`, `distributor=ValentinD`.
 - `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, ARM64 + x86-64 runtimes).
 - `desc`: one sentence. No reverse proxy note (no special settings needed). No category.

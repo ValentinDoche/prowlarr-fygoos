@@ -1,5 +1,5 @@
 appname=prowlarr
-version=3.2.1-4
+version=3.2.1-5
 display_name=Prowlarr
 desc=<p>Indexer manager for the *arr apps: manages your trackers and Usenet indexers in one place and syncs them to Sonarr, Radarr and others.</p><p><br><a href="https://github.com/ValentinDoche/prowlarr-fygoos">Package repository</a></p>
 source=thirdparty
@@ -12,4 +12,4 @@ desktop_uidir=ui
 desktop_applaunchname=prowlarr.main
 checkport=false
 ctl_stop=true
-changelog=Fixes: random HTTP/2 errors with indexers behind Cloudflare. Prowlarr now uses HTTP/1.1 for all outgoing requests (temporary workaround, on by default, can be turned off in App Settings). Core: gateway-fygoos v1.3.0.
+changelog=Fixes: the "Desktop icon opens" option is removed, FygoOS did not apply its changes. The icon opens the FygoOS window. With External access on, the address with the port still works in a browser. Core: gateway-fygoos v1.4.1.
