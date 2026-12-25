@@ -85,39 +85,11 @@ port_in_use() {
   ss -Hltn "( sport = :$1 )" 2>/dev/null | grep -q .
 }
 
-# Desktop entry: a FygoOS window through the gateway, or a new browser tab on
-# the external port. ui/config is read live by FygoOS (/var/apps_ui/<app>
-# links to target/ui).
-write_entry() {
-  local port="$(setting port)" mode="window"
-  [ "$(setting port_access)" = "true" ] && [ "$(setting open_mode)" = "tab" ] && mode="tab"
-  local open
-  if [ "$mode" = "tab" ]; then
-    open="\"type\": \"url\", \"protocol\": \"http\", \"port\": \"$port\", \"url\": \"/app/prowlarr/\""
-  else
-    open="\"type\": \"iframe\", \"protocol\": \"\", \"gatewayPrefix\": \"/app/prowlarr\", \"gatewaySocket\": \"app.sock\", \"url\": \"/app/prowlarr/\""
-  fi
-  safe_write "${TRIM_APPDEST}/ui/config" <<JSON || fail "Cannot update the desktop entry."
-{
-  ".url": {
-    "prowlarr.main": {
-      "title": "Prowlarr",
-      "icon": "images/icon_{0}.png",
-      $open,
-      "allUsers": false,
-      "control": { "accessPerm": "readonly" }
-    }
-  }
-}
-JSON
-}
-
-# Save the wizard values for the gateway, which re-reads them every 5 s, then
-# update the desktop entry. http1_only is only written once a form has given it.
+# Save the wizard values for the gateway, which re-reads them every 5 s.
+# http1_only is only written once a form has given it.
 write_settings() {
-  local access="false" port="${wizard_port:-9696}" mode="window" http1="${wizard_http1_only:-$(setting http1_only)}"
+  local access="false" port="${wizard_port:-9696}" http1="${wizard_http1_only:-$(setting http1_only)}"
   [ "${wizard_port_access:-false}" = "true" ] && access="true"
-  [ "${wizard_open_mode:-$(setting open_mode)}" = "tab" ] && mode="tab"
   case "$http1" in ''|false) ;; *) http1="true" ;; esac
   case "$port" in
     ''|*[!0-9]*) fail "The port must be a number between 1024 and 65535." ;;
@@ -132,7 +104,6 @@ write_settings() {
   fi
 
   mkdir -p "${TRIM_PKGVAR}" \
-    && printf 'port_access=%s\nport=%s\nopen_mode=%s\n%s' "$access" "$port" "$mode" "${http1:+http1_only=$http1$'\n'}" | safe_write "${SETTINGS}" \
+    && printf 'port_access=%s\nport=%s\n%s' "$access" "$port" "${http1:+http1_only=$http1$'\n'}" | safe_write "${SETTINGS}" \
     || fail "Cannot write ${SETTINGS}."
-  write_entry
 }

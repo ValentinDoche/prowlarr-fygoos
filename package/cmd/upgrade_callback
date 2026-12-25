@@ -1,5 +1,4 @@
 #!/bin/bash
-# A new package brings the default desktop entry: restore the user's choice.
-. "$(dirname "$0")/common"
-[ -f "${SETTINGS}" ] && write_entry
+# Nothing to do: an upgrade keeps the settings, and the new package brings its own
+# desktop entry.
 exit 0

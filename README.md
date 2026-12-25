@@ -70,7 +70,6 @@ To use Prowlarr from other devices, go to **App Center → Installed → Prowlar
 You find these in the same place:
 
 - **Port**: 9696 by default. Change it if another app already uses it.
-- **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
 - **Use HTTP/1.1 for outgoing requests**: on by default. It avoids random failures of indexers behind Cloudflare, for example C411, caused by a bug outside this package. Turn it off once Prowlarr is fixed. Prowlarr restarts when you change it.
 
 ### Connecting Sonarr and Radarr
@@ -90,7 +89,7 @@ If Sonarr or Radarr runs in Docker, `127.0.0.1` does not work for **Prowlarr Ser
 ### Security
 
 - Port 9696 uses HTTP, without encryption. To use Prowlarr from the internet, put a reverse proxy with HTTPS in front of it.
-- The FygoOS window shares its address with FygoOS, so a security flaw in Prowlarr could reach your FygoOS session. Prowlarr also shows content from other sites (indexer results). The package blocks injected scripts to reduce this risk. Opening Prowlarr in a new browser tab, which needs External access on, reduces it further.
+- The FygoOS window shares its address with FygoOS, so a security flaw in Prowlarr could reach your FygoOS session. Prowlarr also shows content from other sites (indexer results). The package blocks injected scripts to reduce this risk. To reduce it further, turn on External access and open `http://<NAS IP>:9696` in your browser instead of using the desktop icon. That address uses HTTP, without encryption.
 - The `Prowlarr` shared folder contains Prowlarr's API key and your indexer accounts. Only share it with people you trust.
 
 ## Updates

@@ -52,6 +52,9 @@ http2_env() {
   grep -q '^PROWLARR__SERVER__PORT=' <<< "$e" || { echo "no Prowlarr"; return; }
   grep '^DOTNET_SYSTEM_NET_HTTP_SOCKETSHTTPHANDLER_HTTP2SUPPORT=' <<< "$e" || echo unset
 }
+# No script writes the desktop entry: it stays the window of the package.
+entry() { check "$1: desktop entry of the package" yes "$(cmp -s "$W/default.config" "$W/app/ui/config" && echo yes || echo no)"; }
+settings() { xargs < "$W/var/settings"; }
 stored() { sed -n "s/^$1=//p" "$W/var/settings"; }
 pids() { cat "$W/var/prowlarr.pid" "$W/var/gateway.pid" | xargs; }
 
@@ -62,7 +65,8 @@ running() { # programs running from the test folder
 }
 
 check install_callback 0 "$(wizard_port=$PORT wizard_port_access=false cmd install_callback)"
-check "settings of 3.2.1-3: no HTTP/1.1 option" "port_access=false port=$PORT open_mode=window" "$(xargs < "$W/var/settings")"
+check "settings after the install: no HTTP/1.1 option" "port_access=false port=$PORT" "$(settings)"
+entry "install"
 r="$(cmd main start)"; check start 0 "$r"; [ "$r" = 0 ] || dump
 check status 0 "$(cmd main status)"
 check "HTTP/1.1 only, no stored value" "$http1" "$(http2_env)"
@@ -71,7 +75,7 @@ check "socket answers" "$OK" "$(sock "http://x$PREFIX/")"
 check "localhost port answers" "$OK" "$(code "http://127.0.0.1:$PORT$PREFIX/")"
 check "LAN blocked" 000 "$(code "http://$lan:$PORT$PREFIX/")"
 check "CSP header" 1 "$(curl -s -m 5 -o /dev/null -D - -H 'Accept: text/html' --unix-socket "$W/app/app.sock" "http://x$PREFIX/" | grep -ci '^content-security-policy:')"
-check "desktop entry is a window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
+check "the package opens a window" "1 0" "$(grep -c '"type": "iframe"' "$W/default.config") $(grep -c '"type": "url"' "$W/default.config")"
 
 form() { wizard_port=$PORT wizard_port_access=false cmd config_callback; } # the caller sets wizard_http1_only
 read -r p g <<< "$(pids)"
@@ -92,16 +96,24 @@ check "HTTP/1.1 only on" 0 "$(wizard_http1_only=true form)"
 check "HTTP/1.1 only on: stored" true "$(stored http1_only)"
 check "HTTP/1.1 only on: variable" "$http1" "$(http2_env)"
 check "HTTP/1.1 only on: status" 0 "$(cmd main status)"
+entry "HTTP/1.1 only saved"
 
+# wizard_open_mode: a field of the form up to 3.2.1-4, ignored since.
 check "External access on" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
+check "External access on: old field not stored" "port_access=true port=$PORT http1_only=true" "$(settings)"
+entry "External access on"
 sleep 6
 check "LAN open" "$OK" "$(code "http://$lan:$PORT$PREFIX/")"
-check "desktop entry is a tab" 1 "$(grep -c '"type": "url"' "$W/app/ui/config")"
 
-# An upgrade brings the default entry back: put another one than the user's.
-cp "$W/app/ui/config" "$W/tab.config" && cp "$W/default.config" "$W/app/ui/config"
-check "upgrade_callback, tab" 0 "$(cmd upgrade_callback)"
-check "upgrade keeps the tab and its port" 1 "$(grep -c "\"type\": \"url\".*\"port\": \"$PORT\"" "$W/app/ui/config")"
+# Settings saved by 3.2.1-4 or before have an open_mode line: an upgrade leaves it
+# there, without any effect, and the next save of the form drops it.
+old_line() { sed -i -e '/^open_mode=/d' -e "/^port=/a open_mode=$1" "$W/var/settings"; }
+old_line tab
+check "settings of 3.2.1-4" "port_access=true port=$PORT open_mode=tab http1_only=true" "$(settings)"
+cp "$W/var/settings" "$W/before"
+check "upgrade_callback alone" 0 "$(cmd upgrade_callback)"
+check "upgrade_callback alone: settings unchanged" yes "$(cmp -s "$W/before" "$W/var/settings" && echo yes || echo no)"
+entry "upgrade_callback alone"
 # The whole upgrade, in the order of FygoOS: install_callback runs too, without the
 # values of the form. The settings must not change by a single byte.
 upgrade() { # name
@@ -110,28 +122,32 @@ upgrade() { # name
   check "$1: settings unchanged" yes "$(cmp -s "$W/before" "$W/var/settings" && echo yes || echo no)"
   check "$1: stop and start" "0 0" "$(cmd main stop) $(cmd main start)"
   check "$1: settings still unchanged" yes "$(cmp -s "$W/before" "$W/var/settings" && echo yes || echo no)"
+  entry "$1"
 }
 check "HTTP/1.1 only is in the settings" true "$(stored http1_only)"
 upgrade "upgrade with the option on"
 sed -i 's/^http1_only=.*/http1_only=false/' "$W/var/settings"
 upgrade "upgrade with the option off"
 check "upgrade with the option off: variable" unset "$(http2_env)"
+check "first save after an upgrade" 0 "$(wizard_port=$PORT wizard_port_access=true cmd config_callback)"
+check "first save after an upgrade: only the old line is gone" yes "$(grep -v '^open_mode=' "$W/before" | cmp -s - "$W/var/settings" && echo yes || echo no)"
+entry "first save after an upgrade"
 sed -i '/^http1_only=/d' "$W/var/settings"
+old_line window
+check "settings of 3.2.1-3" "port_access=true port=$PORT open_mode=window" "$(settings)"
 upgrade "upgrade from 3.2.1-3"
 check "upgrade from 3.2.1-3: variable" "$http1" "$(http2_env)"
 # Same without TRIM_APP_STATUS, if FygoOS gives the values of the old form.
 check "old form saved again" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab cmd install_callback)"
-check "old form saved again: settings unchanged" yes "$(cmp -s "$W/before" "$W/var/settings" && echo yes || echo no)"
+check "old form saved again: only the old line is gone" yes "$(grep -v '^open_mode=' "$W/before" | cmp -s - "$W/var/settings" && echo yes || echo no)"
+entry "old form saved again"
 check "install form with the option" "0 false" "$(wizard_port=$PORT wizard_port_access=true wizard_http1_only=false cmd install_callback) $(stored http1_only)"
-check "External access on, window" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=window cmd config_callback)"
-cp "$W/tab.config" "$W/app/ui/config"
-check "upgrade_callback, window" 0 "$(cmd upgrade_callback)"
-check "upgrade keeps the window" "1 0" "$(grep -c '"type": "iframe"' "$W/app/ui/config") $(grep -c '"type": "url"' "$W/app/ui/config")"
 
 check "External access off" 0 "$(wizard_port=$PORT wizard_port_access=false wizard_open_mode=tab cmd config_callback)"
+check "External access off: old field not stored" "port_access=false port=$PORT http1_only=false" "$(settings)"
+entry "External access off"
 sleep 6
 check "LAN closed again" 000 "$(code "http://$lan:$PORT$PREFIX/")"
-check "desktop entry back to window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
 
 check "port 80 refused" 1 "$(wizard_port=80 cmd config_callback)"
 echo keep > "$W/target"
@@ -277,6 +293,7 @@ check "busy port refused" 1 "$(wizard_port=$other cmd config_callback)"
 check "refused ports not saved" "$PORT" "$(sed -n 's/^port=//p' "$W/var/settings")"
 kill "$busy"; wait "$busy" 2>/dev/null; busy=
 check "same port accepted once free" 0 "$(wizard_port=$other cmd config_callback)"
+entry "after all the saves"
 
 # The script only deletes under /vol* and /var/apps/*, so nothing is deleted here
 # whatever the choice. Its messages tell the choices apart: none when the data is
