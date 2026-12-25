@@ -62,8 +62,7 @@ running() { # programs running from the test folder
 }
 
 check install_callback 0 "$(wizard_port=$PORT wizard_port_access=false cmd install_callback)"
-check "HTTP/1.1 only is stored on by default" true "$(stored http1_only)"
-sed -i '/^http1_only=/d' "$W/var/settings" # as saved by 3.2.1-3 and older
+check "settings of 3.2.1-3: no HTTP/1.1 option" "port_access=false port=$PORT open_mode=window" "$(xargs < "$W/var/settings")"
 r="$(cmd main start)"; check start 0 "$r"; [ "$r" = 0 ] || dump
 check status 0 "$(cmd main status)"
 check "HTTP/1.1 only, no stored value" "$http1" "$(http2_env)"
@@ -103,6 +102,27 @@ check "desktop entry is a tab" 1 "$(grep -c '"type": "url"' "$W/app/ui/config")"
 cp "$W/app/ui/config" "$W/tab.config" && cp "$W/default.config" "$W/app/ui/config"
 check "upgrade_callback, tab" 0 "$(cmd upgrade_callback)"
 check "upgrade keeps the tab and its port" 1 "$(grep -c "\"type\": \"url\".*\"port\": \"$PORT\"" "$W/app/ui/config")"
+# The whole upgrade, in the order of FygoOS: install_callback runs too, without the
+# values of the form. The settings must not change by a single byte.
+upgrade() { # name
+  cp "$W/var/settings" "$W/before"
+  check "$1: stop, scripts, start" "0 0 0 0" "$(cmd main stop) $(TRIM_APP_STATUS=UPGRADE cmd install_callback) $(TRIM_APP_STATUS=UPGRADE cmd upgrade_callback) $(cmd main start)"
+  check "$1: settings unchanged" yes "$(cmp -s "$W/before" "$W/var/settings" && echo yes || echo no)"
+  check "$1: stop and start" "0 0" "$(cmd main stop) $(cmd main start)"
+  check "$1: settings still unchanged" yes "$(cmp -s "$W/before" "$W/var/settings" && echo yes || echo no)"
+}
+check "HTTP/1.1 only is in the settings" true "$(stored http1_only)"
+upgrade "upgrade with the option on"
+sed -i 's/^http1_only=.*/http1_only=false/' "$W/var/settings"
+upgrade "upgrade with the option off"
+check "upgrade with the option off: variable" unset "$(http2_env)"
+sed -i '/^http1_only=/d' "$W/var/settings"
+upgrade "upgrade from 3.2.1-3"
+check "upgrade from 3.2.1-3: variable" "$http1" "$(http2_env)"
+# Same without TRIM_APP_STATUS, if FygoOS gives the values of the old form.
+check "old form saved again" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab cmd install_callback)"
+check "old form saved again: settings unchanged" yes "$(cmp -s "$W/before" "$W/var/settings" && echo yes || echo no)"
+check "install form with the option" "0 false" "$(wizard_port=$PORT wizard_port_access=true wizard_http1_only=false cmd install_callback) $(stored http1_only)"
 check "External access on, window" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=window cmd config_callback)"
 cp "$W/tab.config" "$W/app/ui/config"
 check "upgrade_callback, window" 0 "$(cmd upgrade_callback)"

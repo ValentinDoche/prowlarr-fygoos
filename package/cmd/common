@@ -113,12 +113,12 @@ JSON
 }
 
 # Save the wizard values for the gateway, which re-reads them every 5 s, then
-# update the desktop entry.
+# update the desktop entry. http1_only is only written once a form has given it.
 write_settings() {
-  local access="false" port="${wizard_port:-9696}" mode="window" http1="true"
+  local access="false" port="${wizard_port:-9696}" mode="window" http1="${wizard_http1_only:-$(setting http1_only)}"
   [ "${wizard_port_access:-false}" = "true" ] && access="true"
   [ "${wizard_open_mode:-$(setting open_mode)}" = "tab" ] && mode="tab"
-  [ "${wizard_http1_only:-$(http1_only)}" = "false" ] && http1="false"
+  case "$http1" in ''|false) ;; *) http1="true" ;; esac
   case "$port" in
     ''|*[!0-9]*) fail "The port must be a number between 1024 and 65535." ;;
   esac
@@ -132,7 +132,7 @@ write_settings() {
   fi
 
   mkdir -p "${TRIM_PKGVAR}" \
-    && printf 'port_access=%s\nport=%s\nopen_mode=%s\nhttp1_only=%s\n' "$access" "$port" "$mode" "$http1" | safe_write "${SETTINGS}" \
+    && printf 'port_access=%s\nport=%s\nopen_mode=%s\n%s' "$access" "$port" "$mode" "${http1:+http1_only=$http1$'\n'}" | safe_write "${SETTINGS}" \
     || fail "Cannot write ${SETTINGS}."
   write_entry
 }

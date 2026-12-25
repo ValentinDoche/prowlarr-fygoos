@@ -1,4 +1,7 @@
 #!/bin/bash
 . "$(dirname "$0")/common"
+# FygoOS also runs this script during an upgrade, without showing the form: keep
+# the settings as they are. upgrade_callback then restores the desktop entry.
+[ "${TRIM_APP_STATUS:-}" = "UPGRADE" ] && [ -f "${SETTINGS}" ] && exit 0
 write_settings
 exit 0
